@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ArrivalCard } from './ArrivalCard';
 import { useFavoritesStore } from '@features/favorites/favoritesStore';
-import { makeArrival, makeStation } from '@test/fixtures';
+import type { BusArrival } from '@shared/types/bus';
+import { makeArrival, makeStation, makeVehicle } from '@test/fixtures';
 
-// 상세 노선 조회(TanStack Query)는 이 컴포넌트 테스트의 관심사가 아니므로 대체한다.
-// → QueryClientProvider 없이 즐겨찾기 상호작용만 격리해 검증한다.
+// 상세 노선 조회를 대체해, 카드의 도착 정보와 상호작용을 독립적으로 검증한다.
 vi.mock('../routes/useRouteStationData', () => ({
   useRouteStationData: () => ({ data: undefined, isLoading: false }),
 }));
@@ -16,9 +16,10 @@ beforeEach(() => {
   useFavoritesStore.setState({ favorites: [] });
 });
 
-function renderCard(onSelectRoute = vi.fn()) {
+function renderCard(overrides: Partial<BusArrival> = {}) {
+  const onSelectRoute = vi.fn();
   const station = makeStation({ id: 'S1', name: '강남역' });
-  const arrival = makeArrival({ stationId: 'S1', routeId: 'R1', routeName: '360' });
+  const arrival = makeArrival({ stationId: 'S1', routeId: 'R1', routeName: '360', ...overrides });
   render(
     <ArrivalCard
       station={station}
@@ -30,35 +31,123 @@ function renderCard(onSelectRoute = vi.fn()) {
   return { user: userEvent.setup(), onSelectRoute };
 }
 
-describe('ArrivalCard 즐겨찾기', () => {
-  it('즐겨찾기가 아니면 별 버튼이 "추가" 상태다', () => {
-    renderCard();
+describe('ArrivalCard 차량별 도착 정보', () => {
+  it('잔여석이 같아도 차량별로 표시하며 상세 노선을 펼쳐도 중복하지 않는다', async () => {
+    const { user } = renderCard({
+      routeName: 'M5107',
+      routeTypeCode: 14,
+      first: makeVehicle({ remainingSeats: 12 }),
+      second: makeVehicle({
+        vehicleId: 'V2',
+        arrivalSeconds: 660,
+        remainingSeats: 12,
+      }),
+    });
 
-    expect(screen.getByRole('button', { name: /즐겨찾기 추가/ })).toHaveAttribute(
-      'aria-pressed',
-      'false',
+    const [firstRow, secondRow] = screen.getAllByRole('listitem');
+    expect(within(firstRow).getByText('12석 남음')).toBeVisible();
+    expect(within(secondRow).getByText('12석 남음')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: '상세 노선' }));
+    expect(screen.getByRole('heading', { name: '전체 경유 정류장' })).toBeVisible();
+    expect(screen.getAllByText('12석 남음')).toHaveLength(2);
+  });
+
+  it.each([-1, null])('잔여석 0석과 누락값 %s을 차량별로 구분한다', (remainingSeats) => {
+    renderCard({
+      routeTypeCode: 14,
+      first: makeVehicle({ remainingSeats: 0 }),
+      second: makeVehicle({
+        vehicleId: 'V2',
+        arrivalSeconds: 660,
+        remainingStops: 3,
+        isLowFloor: true,
+        remainingSeats,
+      }),
+    });
+
+    const [firstRow, secondRow] = screen.getAllByRole('listitem');
+    expect(within(firstRow).getByText('0석')).toBeVisible();
+    expect(within(secondRow).getByText('-')).toBeVisible();
+  });
+
+  it('일반버스의 도착 시간, 남은 정거장, 저상 여부와 혼잡도를 차량별 행에 표시한다', () => {
+    renderCard({
+      routeName: '88B',
+      routeTypeCode: 13,
+      first: makeVehicle({
+        arrivalSeconds: 180,
+        remainingStops: 1,
+        isLowFloor: true,
+        crowdedCode: 1,
+        remainingSeats: null,
+      }),
+      second: makeVehicle({
+        vehicleId: 'V2',
+        arrivalSeconds: 660,
+        remainingStops: 6,
+        crowdedCode: 3,
+        remainingSeats: null,
+      }),
+    });
+
+    const [firstRow, secondRow] = screen.getAllByRole('listitem');
+    const firstVehicle = within(firstRow);
+    const secondVehicle = within(secondRow);
+    expect(firstVehicle.getByText('3분 후')).toBeVisible();
+    expect(firstVehicle.getByText('1정거장 전')).toBeVisible();
+    expect(firstVehicle.getByText('저상')).toBeVisible();
+    expect(firstVehicle.getByText('여유')).toBeVisible();
+    expect(secondVehicle.getByText('11분 후')).toBeVisible();
+    expect(secondVehicle.getByText('6정거장 전')).toBeVisible();
+    expect(secondVehicle.getByText('혼잡')).toBeVisible();
+    expect(secondVehicle.queryByText('저상')).not.toBeInTheDocument();
+    expect(screen.queryByText('-')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /88B번 지도에서 보기/ })).toHaveAccessibleDescription(
+      /3분 후.*11분 후/,
     );
   });
 
-  it('별 버튼을 누르면 즐겨찾기에 추가되고 버튼 상태가 바뀐다', async () => {
-    const { user } = renderCard();
+  it('다음 차량 정보가 없으면 첫 차량만 표시한다', () => {
+    renderCard({
+      routeTypeCode: 14,
+      first: makeVehicle({ remainingSeats: 12 }),
+      second: null,
+    });
 
-    await user.click(screen.getByRole('button', { name: /즐겨찾기 추가/ }));
+    const row = screen.getByRole('listitem');
+    expect(row).toHaveTextContent(/^첫 차량/);
+    expect(within(row).getByText('3분 후')).toBeVisible();
+  });
 
-    // 라벨이 "삭제"로 바뀌고 눌림 상태가 된다.
+  it.each([
+    ['STOP', '운행 종료'],
+    ['WAIT', '회차지 대기'],
+    ['RUN', '도착 정보 없음'],
+  ])('차량 정보가 없고 운행 상태가 %s일 때 %s을 표시한다', (status, label) => {
+    renderCard({ first: null, second: null, status });
+
+    expect(screen.getByText(label)).toBeVisible();
+    expect(screen.getByRole('button', { name: '360번 지도에서 보기' })).toHaveAccessibleDescription(
+      label,
+    );
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+  });
+});
+
+describe('ArrivalCard 즐겨찾기', () => {
+  it('별 버튼을 클릭하면 지도에서 노선을 선택하지 않고 즐겨찾기에 추가한다', async () => {
+    const { user, onSelectRoute } = renderCard();
+    const addButton = screen.getByRole('button', { name: /즐겨찾기 추가/ });
+    expect(addButton).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(addButton);
+
     expect(screen.getByRole('button', { name: /즐겨찾기 삭제/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    // store에도 실제로 저장된다.
     expect(useFavoritesStore.getState().favorites).toHaveLength(1);
-  });
-
-  it('별 버튼 클릭은 stopPropagation으로 카드 선택(onSelectRoute)을 부르지 않는다', async () => {
-    const { user, onSelectRoute } = renderCard();
-
-    await user.click(screen.getByRole('button', { name: /즐겨찾기/ }));
-
     expect(onSelectRoute).not.toHaveBeenCalled();
   });
 

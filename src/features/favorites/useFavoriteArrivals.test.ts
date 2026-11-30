@@ -1,56 +1,133 @@
-import type { UseQueryResult } from '@tanstack/react-query';
-import { buildFavoriteArrivals } from './useFavoriteArrivals';
-import { makeArrival, makeFavorite, makeStation } from '@test/fixtures';
+import {
+  focusManager,
+  QueryClient,
+  QueryClientProvider,
+  type UseQueryResult,
+} from '@tanstack/react-query';
+import { act, renderHook } from '@testing-library/react';
+import { createElement, type PropsWithChildren } from 'react';
+import { getStationArrivals } from '@lib/busApi';
+import { buildFavoriteArrivals, useFavoriteArrivals } from './useFavoriteArrivals';
+import { makeArrival, makeFavorite, makeStation, makeVehicle } from '@test/fixtures';
 import type { BusArrival } from '@shared/types/bus';
+
+vi.mock(import('@lib/busApi'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  getStationArrivals: vi.fn(),
+}));
 
 type StationResult = UseQueryResult<BusArrival[]>;
 
-// buildFavoriteArrivals는 data/isLoading/isError만 읽으므로, 그 부분만 채워
-// 한 곳에서만 캐스팅한다(테스트마다 as any를 흩지 않는다).
-function stationResult(partial: Partial<StationResult>): StationResult {
+function stationResult(fields: Pick<StationResult, 'data' | 'isError'>): StationResult {
   return {
-    data: undefined,
     isLoading: false,
-    isError: false,
-    ...partial,
+    ...fields,
   } as StationResult;
 }
 
 describe('buildFavoriteArrivals', () => {
-  it('같은 정류장의 여러 노선이 각자 자기 도착정보를 얻는다', () => {
-    const bus360 = makeArrival({ stationId: 'S1', routeId: 'R360' });
-    const bus402 = makeArrival({ stationId: 'S1', routeId: 'R402' });
+  it('같은 노선을 저장한 두 정류장의 도착정보와 갱신 오류를 섞지 않는다', () => {
+    const routeId = 'R360';
+    const firstStation = makeStation({ id: 'S1' });
+    const secondStation = makeStation({ id: 'S2' });
+    const firstFavorite = makeFavorite({ id: 'S1:R360', station: firstStation, routeId });
+    const secondFavorite = makeFavorite({ id: 'S2:R360', station: secondStation, routeId });
+    const firstArrival = makeArrival({ stationId: firstStation.id, routeId });
+    const secondArrival = makeArrival({ stationId: secondStation.id, routeId });
 
-    const arrivals = buildFavoriteArrivals(['S1'], [stationResult({ data: [bus360, bus402] })]);
-
-    expect(
-      arrivals.getEntry(makeFavorite({ id: 'S1:R360', station: makeStation({ id: 'S1' }), routeId: 'R360' })).arrival,
-    ).toBe(bus360);
-    expect(
-      arrivals.getEntry(makeFavorite({ id: 'S1:R402', station: makeStation({ id: 'S1' }), routeId: 'R402' })).arrival,
-    ).toBe(bus402);
-  });
-
-  it('도착정보가 없는 즐겨찾기는 arrival이 undefined다', () => {
-    const arrivals = buildFavoriteArrivals(['S1'], [stationResult({ data: [] })]);
-
-    const entry = arrivals.getEntry(makeFavorite({ id: 'S1:R1', station: makeStation({ id: 'S1' }), routeId: 'R1' }));
-
-    expect(entry.arrival).toBeUndefined();
-  });
-
-  it('정류장 쿼리의 로딩·에러 상태를 그 정류장 즐겨찾기에 전달한다', () => {
     const arrivals = buildFavoriteArrivals(
-      ['S1', 'S2'],
-      [stationResult({ isLoading: true }), stationResult({ isError: true })],
+      [firstStation.id, secondStation.id],
+      [
+        stationResult({ data: [firstArrival], isError: false }),
+        stationResult({ data: [secondArrival], isError: true }),
+      ],
     );
 
-    const s1 = arrivals.getEntry(makeFavorite({ station: makeStation({ id: 'S1' }) }));
-    const s2 = arrivals.getEntry(makeFavorite({ station: makeStation({ id: 'S2' }) }));
+    expect(arrivals.getEntry(firstFavorite)).toMatchObject({
+      arrival: firstArrival,
+      isError: false,
+    });
+    expect(arrivals.getEntry(secondFavorite)).toMatchObject({
+      arrival: secondArrival,
+      isError: true,
+    });
+  });
+});
 
-    expect(s1.isLoading).toBe(true);
-    expect(s1.isError).toBe(false);
-    expect(s2.isLoading).toBe(false);
-    expect(s2.isError).toBe(true);
+describe('useFavoriteArrivals 자동 갱신', () => {
+  it('화면이 활성 상태일 때 같은 정류장의 두 즐겨찾기를 30초 뒤 한 요청으로 갱신한다', async () => {
+    vi.useFakeTimers();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+    });
+    const station = makeStation();
+    const favorites = ['R360', 'R402'].map((routeId) =>
+      makeFavorite({ id: `${station.id}:${routeId}`, station, routeId }),
+    );
+    const [first, second] = favorites;
+    const readArrivals = vi.mocked(getStationArrivals);
+    const response = (firstSeats: number, secondSeats: number) => ({
+      data: {
+        arrivals: [
+          makeArrival({
+            routeId: first.routeId,
+            first: makeVehicle({ remainingSeats: firstSeats }),
+          }),
+          makeArrival({
+            routeId: second.routeId,
+            first: makeVehicle({ remainingSeats: secondSeats }),
+          }),
+        ],
+      },
+      meta: { updatedAt: '2026-11-30T09:00:00+09:00' },
+    });
+    readArrivals.mockResolvedValueOnce(response(12, 7)).mockResolvedValueOnce(response(0, 4));
+
+    const { result, unmount } = renderHook(() => useFavoriteArrivals(favorites), {
+      wrapper: ({ children }: PropsWithChildren) =>
+        createElement(QueryClientProvider, { client: queryClient }, children),
+    });
+
+    try {
+      focusManager.setFocused(true);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+
+      expect(readArrivals).toHaveBeenCalledTimes(1);
+      expect(result.current.getEntry(first).arrival?.first?.remainingSeats).toBe(12);
+      expect(result.current.getEntry(second).arrival?.first?.remainingSeats).toBe(7);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(29_998);
+      });
+      expect(readArrivals).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      expect(readArrivals.mock.calls.map(([stationId]) => stationId)).toEqual([
+        station.id,
+        station.id,
+      ]);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      expect(result.current.getEntry(first).arrival?.first?.remainingSeats).toBe(0);
+      expect(result.current.getEntry(second).arrival?.first?.remainingSeats).toBe(4);
+
+      focusManager.setFocused(false);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30_000);
+      });
+      expect(readArrivals).toHaveBeenCalledTimes(2);
+    } finally {
+      unmount();
+      queryClient.clear();
+      focusManager.setFocused(undefined);
+      readArrivals.mockReset();
+      vi.useRealTimers();
+    }
   });
 });

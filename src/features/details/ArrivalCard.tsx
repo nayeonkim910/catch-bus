@@ -28,9 +28,7 @@ export function ArrivalCard({
   const isFavorited = isFavorite(station.id, arrival.routeId);
   const [isRouteExpanded, setIsRouteExpanded] = useState(false);
   const routeDetailsId = useId();
-  // 곧 도착할 첫 번째 버스. 도착 시간·남은 정거장·저상 여부가 전부 이 차량 기준이다.
-  const firstBus = arrival.first;
-  const arrivalSeconds = firstBus?.arrivalSeconds ?? null;
+  const arrivalInfoId = useId();
   const routeStationData = useRouteStationData(
     arrival.routeId,
     arrival.stationId,
@@ -57,6 +55,7 @@ export function ArrivalCard({
         tabIndex={0}
         aria-pressed={isRouteSelected}
         aria-label={`${arrival.routeName}번 지도에서 보기`}
+        aria-describedby={arrivalInfoId}
         onClick={onSelectRoute}
         onKeyDown={handleCardKeyDown}
       >
@@ -85,18 +84,8 @@ export function ArrivalCard({
           <p className="mt-1 truncate text-xs font-medium text-muted-foreground">{stationLabel}</p>
         )}
 
-        <ArrivalHero arrival={arrival} />
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-          <p className="truncate text-xs text-muted-foreground">
-            {arrivalSeconds != null && (
-              <>
-                {firstBus?.remainingStops != null
-                  ? `${firstBus.remainingStops}정거장 전`
-                  : '남은 정거장 정보 없음'}
-                {firstBus?.isLowFloor ? ' · 저상버스' : ''}
-              </>
-            )}
-          </p>
+        <ArrivalHero id={arrivalInfoId} arrival={arrival} />
+        <div className="mt-auto flex justify-end pt-2">
           <Button
             variant="link"
             size="xs"
@@ -120,10 +109,7 @@ export function ArrivalCard({
         <RouteStationDetails
           id={routeDetailsId}
           stations={routeStationData.data?.stations}
-          targetStationId={arrival.stationId}
-          targetStationOrder={arrival.stationOrder}
-          currentStationSequence={firstBus?.currentStationSequence ?? null}
-          routeTypeCode={arrival.routeTypeCode}
+          arrival={arrival}
           isLoading={routeStationData.isLoading}
         />
       )}

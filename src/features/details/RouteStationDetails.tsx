@@ -1,15 +1,12 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { BusIcon } from '@shared/components/ui/BusIcon';
-import type { RouteStation } from '@shared/types/bus';
+import type { BusArrival, RouteStation } from '@shared/types/bus';
 import { getRouteTheme } from '@shared/utils/routeTheme';
 
 type RouteStationDetailsProps = {
   id: string;
   stations: RouteStation[] | undefined;
-  targetStationId: string;
-  targetStationOrder: number;
-  currentStationSequence: number | null;
-  routeTypeCode: number;
+  arrival: BusArrival;
   isLoading: boolean;
 };
 
@@ -75,13 +72,12 @@ function RouteStationItem({
 export function RouteStationDetails({
   id,
   stations,
-  targetStationId,
-  targetStationOrder,
-  currentStationSequence,
-  routeTypeCode,
+  arrival,
   isLoading,
 }: RouteStationDetailsProps) {
-  const theme = getRouteTheme(routeTypeCode);
+  const { stationId: targetStationId, stationOrder: targetStationOrder } = arrival;
+  const currentStationSequence = arrival.first?.currentStationSequence ?? null;
+  const theme = getRouteTheme(arrival.routeTypeCode);
   const listRef = useRef<HTMLOListElement>(null);
   const targetRef = useRef<HTMLLIElement>(null);
 

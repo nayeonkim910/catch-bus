@@ -8,32 +8,27 @@ type StationArrivalsPanelProps = {
   station: BusStation;
 };
 
-/**
- * 선택 정류장의 도착정보를 직접 조회해 렌더한다(콜로케이션).
- *
- * 도착정보를 App에서 내려받지 않고 여기서 useStationArrivals로 조회한다. 즐겨찾기 탭이
- * 같은 queryKey를 공유하므로 네트워크 요청은 정류장당 한 번이다. 로딩·에러는 React Query
- * 상태로 바로 분기하고, 별도 상태 enum(ArrivalStatus)을 만들어 내리지 않는다.
- */
+/** 선택한 정류장의 도착 정보를 조회하며, 즐겨찾기와 정류장별 캐시를 공유한다. */
 export function StationArrivalsPanel({ station }: StationArrivalsPanelProps) {
-  const { data, isPending, isError, error, refetch } = useStationArrivals(station.id);
-  const arrivals = data ?? [];
+  const { data: arrivals, isPending, isLoadingError, refetch } = useStationArrivals(station.id);
 
   return (
     <>
-      <DetailsPanelHeader station={station} updatedAt={arrivals[0]?.updatedAt} />
+      <DetailsPanelHeader station={station} updatedAt={arrivals?.[0]?.updatedAt} />
       <section className="hover-scrollbar min-h-0 flex-1 overflow-y-auto border-t border-border/70 p-4 sm:p-5 lg:px-5 lg:py-4">
         {isPending ? (
           <LoadingArrivals />
-        ) : isError ? (
-          <ArrivalError
-            message={error instanceof Error ? error.message : null}
-            onRetry={() => void refetch()}
-          />
-        ) : arrivals.length === 0 ? (
-          <EmptyArrivals />
-        ) : (
+        ) : isLoadingError ? (
+          <ArrivalError onRetry={() => void refetch()} />
+        ) : arrivals?.length ? (
           <ArrivalList station={station} arrivals={arrivals} />
+        ) : (
+          <p
+            className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground"
+            role="status"
+          >
+            도착 정보 없음
+          </p>
         )}
       </section>
     </>
@@ -44,32 +39,21 @@ function LoadingArrivals() {
   return (
     <div className="space-y-3" aria-live="polite" aria-label="도착정보를 불러오는 중">
       {[0, 1, 2].map((item) => (
-        <div
-          className="h-36 animate-pulse rounded-xl border border-border bg-card"
-          key={item}
-        />
+        <div className="h-36 animate-pulse rounded-xl border border-border bg-card" key={item} />
       ))}
     </div>
   );
 }
 
-function ArrivalError({ message, onRetry }: { message: string | null; onRetry: () => void }) {
+function ArrivalError({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="rounded-xl border border-danger bg-danger-muted p-5 text-center">
-      <p className="text-sm text-danger" role="alert">
-        {message ?? '도착정보를 불러오지 못했습니다.'}
+    <div className="rounded-xl border border-border bg-card p-5 text-center">
+      <p className="text-sm text-muted-foreground" role="status">
+        도착 정보를 확인할 수 없어요
       </p>
       <Button variant="secondary" size="sm" className="mt-3" onClick={onRetry}>
         다시 시도
       </Button>
     </div>
-  );
-}
-
-function EmptyArrivals() {
-  return (
-    <p className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
-      도착 예정 버스가 없습니다.
-    </p>
   );
 }

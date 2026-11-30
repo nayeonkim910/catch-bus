@@ -7,8 +7,8 @@ import {
   searchStations,
 } from './busApi';
 
-// 도착정보는 실시간성이 중요하므로 짧게 잡아 자주 갱신될 수 있게 한다.
 const STATION_ARRIVALS_STALE_TIME_MS = 30 * 1000;
+const STATION_ARRIVALS_REFETCH_INTERVAL_MS = 30 * 1000;
 // 노선 형상·경유 정류장은 거의 바뀌지 않으므로 길게 캐시한다.
 const ROUTE_STATIC_STALE_TIME_MS = 24 * 60 * 60 * 1000;
 // 실시간 차량 위치는 자주 바뀌므로 짧게 잡는다.
@@ -19,15 +19,15 @@ const STATION_SEARCH_STALE_TIME_MS = 5 * 60 * 1000;
 /**
  * 정류장 도착정보 조회를 위한 재사용 가능한 TanStack Query 옵션.
  *
- * 같은 `stationId`에 대한 조회는 동일한 queryKey를 공유하므로,
- * 여러 컴포넌트(선택 정류장 상세, 즐겨찾기 카드 등)가 정류장을 겹쳐 참조해도
- * 실제 네트워크 요청은 정류장당 한 번만 발생한다.
+ * 선택 정류장 상세와 즐겨찾기는 `stationId`별 캐시를 공유한다.
+ * 화면을 보는 동안 30초마다 갱신하고, 백그라운드에서는 주기 요청을 멈춘다.
  */
 export function stationArrivalsQueryOptions(stationId: string) {
   return queryOptions({
     queryKey: ['station-arrivals', stationId],
     queryFn: ({ signal }) => getStationArrivals(stationId, signal),
     staleTime: STATION_ARRIVALS_STALE_TIME_MS,
+    refetchInterval: STATION_ARRIVALS_REFETCH_INTERVAL_MS,
     select: (response) => response.data.arrivals,
   });
 }

@@ -12,7 +12,6 @@ export function useBusLocations(routeId: string | null) {
   return useQuery({
     ...busLocationsQueryOptions(routeId ?? ''),
     enabled: routeId !== null,
-    refetchInterval: routeId !== null ? POLL_INTERVAL_MS : false,
-    refetchIntervalInBackground: false,
+    refetchInterval: POLL_INTERVAL_MS,
   });
 }
