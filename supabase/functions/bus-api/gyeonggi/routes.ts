@@ -30,7 +30,9 @@ export async function getRouteInfo(routeId: string) {
     { routeId },
   );
   return {
-    route: normalizeRouteInfo(result.response.msgBody?.busRouteInfoItem),
+    route: String(result.response.msgHeader.resultCode) === "4"
+      ? null
+      : normalizeRouteInfo(result.response.msgBody?.busRouteInfoItem),
     updatedAt: result.response.msgHeader.queryTime,
   };
 }
