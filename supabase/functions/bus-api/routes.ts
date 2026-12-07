@@ -7,7 +7,11 @@ import {
   getRouteStations,
   searchRoutes,
 } from "./gyeonggi/routes.ts";
-import { getNearbyStations, searchStations } from "./gyeonggi/stations.ts";
+import {
+  getNearbyStations,
+  getStationInfo,
+  searchStations,
+} from "./gyeonggi/stations.ts";
 
 const MAX_SEARCH_QUERY_LENGTH = 50;
 
@@ -93,6 +97,11 @@ export async function handleBusApiRequest(request: Request): Promise<Response> {
       data: { arrivals: result.arrivals },
       meta: { updatedAt: result.updatedAt },
     });
+  }
+
+  if (action === "station-info") {
+    const { station, updatedAt } = await getStationInfo(getStationId(url));
+    return Response.json({ data: { station }, meta: { updatedAt } });
   }
 
   if (action === "nearby-stations") {
