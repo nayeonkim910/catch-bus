@@ -1,7 +1,12 @@
+import { BrowserRouter } from 'react-router';
 import { DashboardShell } from './features/layout/DashboardShell';
 
 function App() {
-  return <DashboardShell />;
+  return (
+    <BrowserRouter>
+      <DashboardShell />
+    </BrowserRouter>
+  );
 }
 
 export default App;
