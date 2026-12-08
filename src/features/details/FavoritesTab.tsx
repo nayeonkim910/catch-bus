@@ -1,3 +1,4 @@
+import { useParams } from 'react-router';
 import { Star } from 'lucide-react';
 import { Button } from '@shared/components/ui/Button';
 import { EmptyState } from '@shared/components/ui/EmptyState';
@@ -6,7 +7,8 @@ import { RouteBadge } from '@features/routes/RouteBadge';
 import { getFavoriteStatusLabel } from '@features/favorites/favoriteCardStatus';
 import { useFavoriteArrivals } from '@features/favorites/useFavoriteArrivals';
 import { useFavorites } from '@features/favorites/useFavorites';
-import { useSelectionStore } from '@features/selection/selectionStore';
+import { useSelectedRoute } from '@features/selection/selectionStore';
+import { useSelectStation } from '@features/selection/useSelectStation';
 import { ArrivalCard } from './ArrivalCard';
 
 function arrivalRank(arrival?: BusArrival) {
@@ -16,9 +18,10 @@ function arrivalRank(arrival?: BusArrival) {
 export function FavoritesTab() {
   const { favorites } = useFavorites();
   const arrivals = useFavoriteArrivals(favorites);
-  const selectedRouteId = useSelectionStore((state) => state.selectedRoute?.routeId ?? null);
+  const { stationId } = useParams();
+  const selectedRoute = useSelectedRoute(stationId);
   // 즐겨찾기 카드는 재탭해도 해제되지 않는다. 노선과 대상 정류장을 선택한다.
-  const selectRoute = useSelectionStore((state) => state.selectRoute);
+  const selectStation = useSelectStation();
 
   if (favorites.length === 0) {
     return (
@@ -43,8 +46,10 @@ export function FavoritesTab() {
               station={favorite.station}
               arrival={arrival}
               stationLabel={favorite.station.name}
-              isRouteSelected={arrival.routeId === selectedRouteId}
-              onSelectRoute={() => selectRoute(arrival, favorite.station)}
+              isRouteSelected={
+                favorite.station.id === stationId && arrival.routeId === selectedRoute?.routeId
+              }
+              onSelectRoute={() => selectStation(favorite.station, arrival)}
             />
           ) : (
             <NoArrivalFavoriteCard

@@ -9,9 +9,9 @@ import { useSelectionStore } from '@features/selection/selectionStore';
  * 정류장을 선택할 때마다 열린다(같은 정류장 재선택 포함 — selectionSeq 증가를 감지).
  * 배경을 탭하거나 아래로 내리면 닫히고, 마커를 다시 탭하면 다시 열린다. 열림 상태는 시트가 소유.
  */
-export function DetailsSheet({ children }: { children: ReactNode }) {
+export function DetailsSheet({ children, startOpen }: { children: ReactNode; startOpen: boolean }) {
   const selectionSeq = useSelectionStore((state) => state.selectionSeq);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
 
   // 정류장 선택(selectionSeq 증가)마다 연다. 상태 변경 조정이라 effect 대신 렌더 중 비교한다.
   const [prevSeq, setPrevSeq] = useState(selectionSeq);

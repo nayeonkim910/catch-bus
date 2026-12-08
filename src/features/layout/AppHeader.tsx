@@ -2,10 +2,10 @@ import { User } from 'lucide-react';
 import { Button } from '@shared/components/ui/Button';
 import { StationSearch } from '@features/search/StationSearch';
 import { LoginDialog } from '@features/auth/LoginDialog';
-import { useSelectionStore } from '@features/selection/selectionStore';
+import { useSelectStation } from '@features/selection/useSelectStation';
 
 export function AppHeader() {
-  const selectStation = useSelectionStore((state) => state.selectStation);
+  const selectStation = useSelectStation();
   return (
     <header className="relative z-40 flex h-(--header-h) justify-between gap-2 border-b-2 border-border p-2 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-0 lg:block lg:h-0 lg:border-0 lg:p-0">
       <div className="flex lg:contents">
