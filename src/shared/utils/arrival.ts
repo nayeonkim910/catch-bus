@@ -4,10 +4,14 @@ export function formatArrivalTime(seconds: number | null) {
   return `${Math.ceil(seconds / 60)}분 후`;
 }
 
-export function formatUpdatedTime(value: string) {
-  return new Intl.DateTimeFormat('ko-KR', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(new Date(value));
+const timeFormatter = new Intl.DateTimeFormat('ko-KR', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+});
+
+export function formatUpdatedTime(value?: string) {
+  if (!value) return;
+  const timestamp = Date.parse(value.replace(' ', 'T'));
+  if (Number.isFinite(timestamp)) return timeFormatter.format(timestamp);
 }
