@@ -20,6 +20,19 @@ type ErrorResponse = {
   };
 };
 
+export class BusApiRequestError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function isNotFound(error: unknown) {
+  return error instanceof BusApiRequestError && error.status === 404;
+}
+
 // 화면에는 앱이 쓴 한글 메시지만 노출한다(서버 원문 passthrough 금지). 구체 사유는 서버 로그가 담당.
 export function getRequestErrorMessage(payload: ErrorResponse | null): string {
   switch (payload?.error?.code) {
@@ -99,7 +112,7 @@ async function requestBusApi<T>(
 
   if (!response.ok) {
     const errorPayload = payload as ErrorResponse | null;
-    throw new Error(getRequestErrorMessage(errorPayload));
+    throw new BusApiRequestError(getRequestErrorMessage(errorPayload), response.status);
   }
 
   // 200인데 본문이 JSON이 아니면(프록시의 HTML 에러 페이지 등) payload가 null이다.
@@ -125,6 +138,10 @@ export function getStationArrivals(stationId: string, signal?: AbortSignal) {
     { stationId },
     signal,
   );
+}
+
+export function getStationInfo(stationId: string, signal?: AbortSignal) {
+  return requestBusApi<ApiResponse<{ station: BusStation }>>('station-info', { stationId }, signal);
 }
 
 export function getNearbyStations(latitude: number, longitude: number, signal?: AbortSignal) {

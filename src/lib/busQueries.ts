@@ -4,6 +4,8 @@ import {
   getRouteLine,
   getRouteStations,
   getStationArrivals,
+  getStationInfo,
+  isNotFound,
   searchStations,
 } from './busApi';
 
@@ -32,12 +34,14 @@ export function stationArrivalsQueryOptions(stationId: string) {
   });
 }
 
-/**
- * 노선 경유 정류장 조회용 base 옵션(select 없음).
- *
- * 진행선(useRouteStationData)과 지도 좌표 조회(useRouteStations)가 같은 queryKey를
- * 공유해 조회를 한 번만 수행하도록, 공통 옵션만 여기서 정의하고 select는 각 소비자가 붙인다.
- */
+export function stationInfoQueryOptions(stationId: string) {
+  return queryOptions({
+    queryKey: ['station-info', stationId],
+    queryFn: async ({ signal }) => (await getStationInfo(stationId, signal)).data.station,
+    staleTime: ROUTE_STATIC_STALE_TIME_MS,
+    retry: (failureCount, error) => failureCount < 1 && !isNotFound(error),
+  });
+}
 export function routeStationsQueryOptions(routeId: string) {
   return queryOptions({
     queryKey: ['route-stations', routeId],
