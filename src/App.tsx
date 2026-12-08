@@ -1,10 +1,15 @@
-import { BrowserRouter } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { DashboardShell } from './features/layout/DashboardShell';
+import { STATION_PATH } from '@features/selection/paths';
 
 function App() {
   return (
     <BrowserRouter>
-      <DashboardShell />
+      <Routes>
+        <Route path="/" element={<DashboardShell />} />
+        <Route path={STATION_PATH} element={<DashboardShell />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </BrowserRouter>
   );
 }

@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { Button } from '@shared/components/ui/Button';
 import { getRouteTheme } from '@shared/utils/routeTheme';
-import { useSelectionStore } from '@features/selection/selectionStore';
+import { useSelectedRoute, useSelectionStore } from '@features/selection/selectionStore';
+import { useSelectStation } from '@features/selection/useSelectStation';
+import type { BusStation } from '@shared/types/bus';
 import { RouteOverlayPanel } from './RouteOverlayPanel';
 import { useBusLocations } from './useBusLocations';
 import { useBusMarkers } from './useBusMarkers';
@@ -13,11 +15,10 @@ import { useRouteLine } from './useRouteLine';
 import { useRoutePolyline } from './useRoutePolyline';
 import { useRouteStations } from './useRouteStations';
 
-export function MapPanel() {
-  const station = useSelectionStore((state) => state.station);
+export function MapPanel({ station }: { station: BusStation | null }) {
   const selectionSeq = useSelectionStore((state) => state.selectionSeq);
-  const selectedRoute = useSelectionStore((state) => state.selectedRoute);
-  const selectStation = useSelectionStore((state) => state.selectStation);
+  const selectedRoute = useSelectedRoute(station?.id);
+  const selectStation = useSelectStation();
   const clearRoute = useSelectionStore((state) => state.clearRoute);
   const location = useCurrentLocation();
   const {
@@ -106,13 +107,19 @@ export function MapPanel() {
         )}
 
         {nearbyStations.isFetching && (
-          <p className="rounded-lg bg-card px-3 py-2 text-xs text-muted-foreground shadow" role="status">
+          <p
+            className="rounded-lg bg-card px-3 py-2 text-xs text-muted-foreground shadow"
+            role="status"
+          >
             근처 정류장을 찾고 있습니다.
           </p>
         )}
 
         {!canShowStations && (
-          <p className="rounded-lg bg-card px-3 py-2 text-xs text-muted-foreground shadow" role="status">
+          <p
+            className="rounded-lg bg-card px-3 py-2 text-xs text-muted-foreground shadow"
+            role="status"
+          >
             지도를 확대하면 정류장이 표시됩니다.
           </p>
         )}

@@ -17,7 +17,7 @@ type SelectionStore = {
   clearRoute: () => void;
 };
 
-export const useSelectionStore = create<SelectionStore>()((set, get) => ({
+export const useSelectionStore = create<SelectionStore>()((set) => ({
   station: null,
   selectedRoute: null,
   selectionSeq: 0,
@@ -27,15 +27,18 @@ export const useSelectionStore = create<SelectionStore>()((set, get) => ({
     set((state) => ({ station, selectedRoute: null, selectionSeq: state.selectionSeq + 1 }));
   },
 
-  selectRoute: (arrival, station) => {
-    if (get().selectedRoute?.routeId !== arrival.routeId) {
-      set({ selectedRoute: createSelectedRoute(arrival) });
-    }
-    // selectStation은 노선을 함께 해제하므로 쓰지 않는다. 노선은 유지한 채 정류장만 갱신한다.
-    if (station) {
-      set((state) => ({ station, selectionSeq: state.selectionSeq + 1 }));
-    }
-  },
+  selectRoute: (arrival, station) =>
+    set((state) => ({
+      selectedRoute: createSelectedRoute(arrival),
+      station: station ?? state.station,
+      selectionSeq: state.selectionSeq + (station ? 1 : 0),
+    })),
 
   clearRoute: () => set({ selectedRoute: null }),
 }));
+
+export function useSelectedRoute(stationId: string | undefined) {
+  return useSelectionStore(({ selectedRoute }) =>
+    selectedRoute?.targetStationId === stationId ? selectedRoute : null,
+  );
+}
