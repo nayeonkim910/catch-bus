@@ -34,7 +34,10 @@ export function buildFavoriteArrivals(
   results.forEach((result, index) => {
     statusByStation.set(stationIds[index], result);
     for (const arrival of result.data ?? []) {
-      arrivalByFavoriteId.set(getFavoriteId(arrival.stationId, arrival.routeId), arrival);
+      arrivalByFavoriteId.set(
+        `${getFavoriteId(arrival.stationId, arrival.routeId)}:${arrival.stationOrder}`,
+        arrival,
+      );
     }
   });
 
@@ -42,7 +45,7 @@ export function buildFavoriteArrivals(
     getEntry: (favorite) => {
       const status = statusByStation.get(favorite.station.id);
       return {
-        arrival: arrivalByFavoriteId.get(favorite.id),
+        arrival: arrivalByFavoriteId.get(`${favorite.id}:${favorite.stationOrder}`),
         isLoading: status?.isLoading ?? false,
         isError: status?.isError ?? false,
       };
