@@ -9,6 +9,7 @@ type DetailsPanelHeaderProps = {
 };
 
 export function DetailsPanelHeader({ station, updatedAt }: DetailsPanelHeaderProps) {
+  const time = formatUpdatedTime(updatedAt);
   return (
     <section className="flex shrink-0 items-start justify-between gap-3 p-4 sm:p-5 lg:px-5 lg:py-4">
       <div className="min-w-0 flex-1">
@@ -17,9 +18,9 @@ export function DetailsPanelHeader({ station, updatedAt }: DetailsPanelHeaderPro
         </div>
         <StationSummary station={station} />
       </div>
-      {updatedAt && (
+      {time && (
         <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">
-          {formatUpdatedTime(updatedAt)} 기준
+          {time} 기준
         </span>
       )}
     </section>
