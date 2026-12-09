@@ -1,5 +1,6 @@
 {
   "rewrites": [
-    { "source": "/stops/:stationId", "destination": "/index.html" }
+    { "source": "/stops/:stationId", "destination": "/index.html" },
+    { "source": "/routes/:routeId", "destination": "/index.html" }
   ]
 }

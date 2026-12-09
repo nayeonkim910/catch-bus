@@ -157,7 +157,7 @@ export function searchBusRoutes(query: string, signal?: AbortSignal) {
 }
 
 export function getRouteInfo(routeId: string, signal?: AbortSignal) {
-  return requestBusApi<ApiResponse<{ route: RouteInfo }>>(
+  return requestBusApi<ApiResponse<{ route: RouteInfo | null }>>(
     'route-info',
     {
       routeId,
