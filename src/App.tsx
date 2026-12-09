@@ -1,17 +1,18 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
-import { DashboardShell } from './features/layout/DashboardShell';
-import { STATION_PATH } from '@features/selection/paths';
+import { Navigate, Route, Routes } from 'react-router';
+import { DetailsContent } from '@features/details/DetailsContent';
+import { RouteDetail } from '@features/details/RouteDetail';
+import { DashboardShell } from '@features/layout/DashboardShell';
+import { ROUTE_PATH, STATION_PATH } from '@features/selection/paths';
 
-function App() {
+export default function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<DashboardShell />} />
-        <Route path={STATION_PATH} element={<DashboardShell />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <Routes>
+      <Route element={<DashboardShell />}>
+        <Route index element={<DetailsContent />} />
+        <Route path={STATION_PATH} element={<DetailsContent />} />
+        <Route path={ROUTE_PATH} element={<RouteDetail />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
-
-export default App;

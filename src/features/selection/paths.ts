@@ -1,6 +1,7 @@
 import { generatePath } from 'react-router';
 
 export const STATION_PATH = '/stops/:stationId';
+export const ROUTE_PATH = '/routes/:routeId';
 
 export function isBusId(value: string | undefined): value is string {
   return value !== undefined && /^\d{1,20}$/.test(value);

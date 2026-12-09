@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import {
   getBusLocations,
+  getRouteInfo,
   getRouteLine,
   getRouteStations,
   getStationArrivals,
@@ -42,6 +43,15 @@ export function stationInfoQueryOptions(stationId: string) {
     retry: (failureCount, error) => failureCount < 1 && !isNotFound(error),
   });
 }
+export function routeInfoQueryOptions(routeId: string) {
+  return queryOptions({
+    queryKey: ['route-info', routeId],
+    queryFn: ({ signal }) => getRouteInfo(routeId, signal),
+    staleTime: ROUTE_STATIC_STALE_TIME_MS,
+    select: (response) => response.data.route,
+  });
+}
+
 export function routeStationsQueryOptions(routeId: string) {
   return queryOptions({
     queryKey: ['route-stations', routeId],

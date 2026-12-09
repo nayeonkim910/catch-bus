@@ -9,7 +9,15 @@ import { useSelectionStore } from '@features/selection/selectionStore';
  * 정류장을 선택할 때마다 열린다(같은 정류장 재선택 포함 — selectionSeq 증가를 감지).
  * 배경을 탭하거나 아래로 내리면 닫히고, 마커를 다시 탭하면 다시 열린다. 열림 상태는 시트가 소유.
  */
-export function DetailsSheet({ children, startOpen }: { children: ReactNode; startOpen: boolean }) {
+export function DetailsSheet({
+  children,
+  startOpen,
+  title,
+}: {
+  children: ReactNode;
+  startOpen: boolean;
+  title: string;
+}) {
   const selectionSeq = useSelectionStore((state) => state.selectionSeq);
   const [open, setOpen] = useState(startOpen);
 
@@ -29,7 +37,7 @@ export function DetailsSheet({ children, startOpen }: { children: ReactNode; sta
           aria-describedby={undefined}
         >
           <div className="mx-auto my-3 h-1.5 w-10 shrink-0 rounded-full bg-muted" aria-hidden />
-          <Drawer.Title className="sr-only">정류장 상세</Drawer.Title>
+          <Drawer.Title className="sr-only">{title}</Drawer.Title>
           {children}
         </Drawer.Content>
       </Drawer.Portal>

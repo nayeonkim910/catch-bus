@@ -1,18 +1,17 @@
 import type { UseQueryResult } from '@tanstack/react-query';
+import { useOutletContext } from 'react-router';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@shared/components/ui/Tabs';
 import type { BusStation } from '@shared/types/bus';
 import { FavoritesTab } from './FavoritesTab';
 import { StationTab } from './StationTab';
 
-type DetailsContentProps = {
-  stationQuery: UseQueryResult<BusStation> | null;
-};
-
 /**
  * 상세 패널의 순수 콘텐츠(버스 상세/즐겨찾기 탭 + 내용). 담는 그릇과 무관하다.
  * 데스크톱은 좌측 고정 패널(DetailsPanel), 모바일은 바텀시트가 이 콘텐츠를 담는다.
  */
-export function DetailsContent({ stationQuery }: DetailsContentProps) {
+export function DetailsContent() {
+  const stationQuery = useOutletContext<UseQueryResult<BusStation> | null>();
+
   return (
     <Tabs defaultValue="station-detail" className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-3 border-b border-border/70 px-4 py-3 sm:px-5">
