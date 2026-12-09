@@ -112,7 +112,9 @@ export function ArrivalCard({
           <RouteStationDetails
             id={routeDetailsId}
             stations={routeStationData.data?.stations}
-            arrival={arrival}
+            boardingStop={{ id: arrival.stationId, sequence: arrival.stationOrder }}
+            currentStationSequence={arrival.first?.currentStationSequence}
+            routeTypeCode={arrival.routeTypeCode}
             isLoading={routeStationData.isLoading}
           />
         </div>

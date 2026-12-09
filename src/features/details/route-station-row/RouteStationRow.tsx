@@ -5,8 +5,7 @@ import { StationRowMarker } from './StationRowMarker';
 
 type RouteStationRowProps = {
   station: RouteStation;
-  targetStationId: string;
-  targetStationOrder: number;
+  isTarget: boolean;
   currentStationSequence: number | null;
   accentColor: string;
   targetRef: RefObject<HTMLLIElement | null>;
@@ -14,13 +13,11 @@ type RouteStationRowProps = {
 
 export function RouteStationRow({
   station,
-  targetStationId,
-  targetStationOrder,
+  isTarget,
   currentStationSequence,
   accentColor,
   targetRef,
 }: RouteStationRowProps) {
-  const isTarget = station.id === targetStationId && station.sequence === targetStationOrder;
   // 정류장명은 중복될 수 있으므로 현재 버스 위치는 노선 내 순번으로 판별한다.
   const isCurrent = station.sequence === currentStationSequence;
 
