@@ -1,12 +1,13 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 /**
  * 상세 패널의 데스크톱 컨테이너. 좌측 고정 패널로 상시 노출한다.
  * 모바일은 DetailsSheet가 같은 콘텐츠를 시트로 담는다.
  */
-export function DetailsPanel({ children }: { children: ReactNode }) {
+export function DetailsPanel({ children, ref }: { children: ReactNode; ref?: Ref<HTMLElement> }) {
   return (
     <aside
+      ref={ref}
       className="absolute inset-y-4 left-4 z-20 flex w-(--details-panel) flex-col overflow-hidden rounded-[1.25rem] border border-border/70 bg-card/90 shadow-[0_20px_50px_rgba(15,23,42,0.14)] backdrop-blur-xl"
       aria-label="상세 패널"
     >

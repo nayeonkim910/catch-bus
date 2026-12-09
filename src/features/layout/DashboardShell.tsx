@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { Navigate, Outlet, useParams } from 'react-router';
 import { isNotFound } from '@lib/busApi';
 import { stationInfoQueryOptions } from '@lib/busQueries';
@@ -14,6 +15,7 @@ import { AppHeader } from './AppHeader';
 export function DashboardShell() {
   // 데스크톱은 좌측 고정 패널, 모바일은 바텀시트. 동작이 달라 컨테이너를 갈라 렌더한다.
   const isDesktop = useMediaQuery(desktopMediaQuery());
+  const detailsPanelRef = useRef<HTMLElement>(null);
 
   const { stationId, routeId } = useParams();
   const selectedStation = useSelectionStore((state) => state.station);
@@ -35,9 +37,13 @@ export function DashboardShell() {
       <AppHeader />
       {/* AppHeader는 양쪽에 렌더되지만 흐름상 높이(--header-h)를 차지하는 건 모바일뿐이라 모바일만 빼준다. 데스크톱 헤더는 높이 0 오버레이. */}
       <div className="relative h-[calc(100dvh-var(--header-h))] lg:h-dvh">
-        <MapPanel station={stationQuery.data ?? null} />
+        <MapPanel
+          station={stationQuery.data ?? null}
+          detailRouteId={routeId}
+          detailsPanelRef={detailsPanelRef}
+        />
         {isDesktop ? (
-          <DetailsPanel>{panelContent}</DetailsPanel>
+          <DetailsPanel ref={detailsPanelRef}>{panelContent}</DetailsPanel>
         ) : (
           <DetailsSheet
             key={panelKey}

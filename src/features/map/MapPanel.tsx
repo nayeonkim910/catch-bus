@@ -1,8 +1,11 @@
-import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useMemo, type RefObject } from 'react';
 import { Button } from '@shared/components/ui/Button';
 import { getRouteTheme } from '@shared/utils/routeTheme';
 import { useSelectedRoute, useSelectionStore } from '@features/selection/selectionStore';
+import { isBusId } from '@features/selection/paths';
 import { useSelectStation } from '@features/selection/useSelectStation';
+import { routeInfoQueryOptions } from '@lib/busQueries';
 import type { BusStation } from '@shared/types/bus';
 import { RouteOverlayPanel } from './RouteOverlayPanel';
 import { useBusLocations } from './useBusLocations';
@@ -12,12 +15,23 @@ import { useKakaoMap } from './useKakaoMap';
 import { useCurrentLocationMarker, useStationMarkers } from './useMapMarkers';
 import { useNearbyStations } from './useNearbyStations';
 import { useRouteLine } from './useRouteLine';
+import { useRouteMapViewport } from './useRouteMapViewport';
 import { useRoutePolyline } from './useRoutePolyline';
 import { useRouteStations } from './useRouteStations';
 
-export function MapPanel({ station }: { station: BusStation | null }) {
+type MapPanelProps = {
+  station: BusStation | null;
+  detailRouteId?: string;
+  detailsPanelRef: RefObject<HTMLElement | null>;
+};
+
+export function MapPanel({ station, detailRouteId, detailsPanelRef }: MapPanelProps) {
   const selectionSeq = useSelectionStore((state) => state.selectionSeq);
-  const selectedRoute = useSelectedRoute(station?.id);
+  const selectedRoute = useSelectedRoute(detailRouteId ? undefined : station?.id);
+  const { data: detailRoute } = useQuery({
+    ...routeInfoQueryOptions(detailRouteId ?? ''),
+    enabled: isBusId(detailRouteId),
+  });
   const selectStation = useSelectStation();
   const clearRoute = useSelectionStore((state) => state.clearRoute);
   const location = useCurrentLocation();
@@ -40,7 +54,7 @@ export function MapPanel({ station }: { station: BusStation | null }) {
       : [...stations, station];
   }, [canShowStations, nearbyStations.data, station]);
 
-  const routeId = selectedRoute?.routeId ?? null;
+  const routeId = detailRoute?.id ?? selectedRoute?.routeId ?? null;
   const routeLine = useRouteLine(routeId);
   const routeStations = useRouteStations(routeId);
   const busLocations = useBusLocations(routeId);
@@ -51,10 +65,15 @@ export function MapPanel({ station }: { station: BusStation | null }) {
     return new Map(routeStations.data.map((routeStation) => [routeStation.id, routeStation]));
   }, [routeStations.data]);
 
-  const routeAccentColor = selectedRoute
-    ? getRouteTheme(selectedRoute.routeTypeCode).accentColor
-    : '#2563EB';
+  const routeTypeCode = detailRoute?.typeCode ?? selectedRoute?.routeTypeCode;
+  const routeAccentColor =
+    routeTypeCode === undefined ? '#2563EB' : getRouteTheme(routeTypeCode).accentColor;
 
+  let overviewPoints = routeLine.data;
+  if (!overviewPoints?.length && !routeLine.isPending) {
+    overviewPoints = routeStations.data;
+  }
+  useRouteMapViewport(map, detailRoute?.id, overviewPoints, detailsPanelRef);
   useCurrentLocationMarker(map, location.coordinates);
   // 정류장 마커는 항상 유지되고, 아래 노선 오버레이(선·차량)만 선택에 따라 얹혔다 사라진다.
   useStationMarkers({
@@ -68,7 +87,7 @@ export function MapPanel({ station }: { station: BusStation | null }) {
     map,
     buses: busLocations.data,
     stationsById,
-    routeName: selectedRoute?.routeName ?? '',
+    routeName: detailRoute?.name ?? selectedRoute?.routeName ?? '',
   });
 
   const nearbyError = nearbyStations.isError ? '근처 정류장을 불러오지 못했습니다.' : null;
