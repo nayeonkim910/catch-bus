@@ -1,6 +1,7 @@
 import { Button } from '@shared/components/ui/Button';
 import type { BusStation } from '@shared/types/bus';
 import { ArrivalList } from './ArrivalList';
+import { ArrivalListSkeleton } from './ArrivalListSkeleton';
 import { DetailsPanelHeader } from './DetailsPanelHeader';
 import { useStationArrivals } from './useStationArrivals';
 
@@ -17,7 +18,7 @@ export function StationArrivalsPanel({ station }: StationArrivalsPanelProps) {
       <DetailsPanelHeader station={station} updatedAt={arrivals?.[0]?.updatedAt} />
       <section className="hover-scrollbar min-h-0 flex-1 overflow-y-auto border-t border-border/70 p-4 sm:p-5 lg:px-5 lg:py-4">
         {isPending ? (
-          <LoadingArrivals />
+          <ArrivalListSkeleton />
         ) : isLoadingError ? (
           <ArrivalError onRetry={() => void refetch()} />
         ) : arrivals?.length ? (
@@ -32,16 +33,6 @@ export function StationArrivalsPanel({ station }: StationArrivalsPanelProps) {
         )}
       </section>
     </>
-  );
-}
-
-function LoadingArrivals() {
-  return (
-    <div className="space-y-3" aria-live="polite" aria-label="도착정보를 불러오는 중">
-      {[0, 1, 2].map((item) => (
-        <div className="h-36 animate-pulse rounded-xl border border-border bg-card" key={item} />
-      ))}
-    </div>
   );
 }
 
