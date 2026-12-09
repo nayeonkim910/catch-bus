@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import type { BusArrival, BusStation } from '@shared/types/bus';
-import { useSelectedRoute, useSelectionStore } from '@features/selection/selectionStore';
 import { ArrivalCard } from './ArrivalCard';
 
 type ArrivalListProps = {
@@ -13,9 +12,6 @@ function arrivalRank(arrival: BusArrival) {
 }
 
 export function ArrivalList({ station, arrivals }: ArrivalListProps) {
-  const selectedRouteId = useSelectedRoute(station.id)?.routeId;
-  const selectRoute = useSelectionStore((state) => state.selectRoute);
-
   // arrivals 데이터가 갱신될 때만 다시 정렬
   const sortedArrivals = useMemo(
     () =>
@@ -30,11 +26,9 @@ export function ArrivalList({ station, arrivals }: ArrivalListProps) {
     <div className="space-y-3">
       {sortedArrivals.map((arrival) => (
         <ArrivalCard
-          key={arrival.routeId}
+          key={`${arrival.routeId}:${arrival.stationOrder}`}
           station={station}
           arrival={arrival}
-          isRouteSelected={arrival.routeId === selectedRouteId}
-          onSelectRoute={() => selectRoute(arrival, station)}
         />
       ))}
     </div>

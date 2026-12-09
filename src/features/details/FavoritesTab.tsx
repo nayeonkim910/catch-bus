@@ -1,15 +1,11 @@
-import { useParams } from 'react-router';
 import { Star } from 'lucide-react';
 import { Button } from '@shared/components/ui/Button';
 import { EmptyState } from '@shared/components/ui/EmptyState';
 import type { BusArrival, Favorite } from '@shared/types/bus';
-import { RouteBadge } from '@features/routes/RouteBadge';
 import { getFavoriteStatusLabel } from '@features/favorites/favoriteCardStatus';
 import { useFavoriteArrivals } from '@features/favorites/useFavoriteArrivals';
 import { useFavorites } from '@features/favorites/useFavorites';
-import { useSelectedRoute } from '@features/selection/selectionStore';
-import { useSelectStation } from '@features/selection/useSelectStation';
-import { ArrivalCard } from './ArrivalCard';
+import { ArrivalCard, ArrivalRouteLink } from './ArrivalCard';
 
 function arrivalRank(arrival?: BusArrival) {
   return arrival?.first?.arrivalSeconds ?? Number.POSITIVE_INFINITY;
@@ -18,10 +14,6 @@ function arrivalRank(arrival?: BusArrival) {
 export function FavoritesTab() {
   const { favorites } = useFavorites();
   const arrivals = useFavoriteArrivals(favorites);
-  const { stationId } = useParams();
-  const selectedRoute = useSelectedRoute(stationId);
-  // 즐겨찾기 카드는 재탭해도 해제되지 않는다. 노선과 대상 정류장을 선택한다.
-  const selectStation = useSelectStation();
 
   if (favorites.length === 0) {
     return (
@@ -46,10 +38,6 @@ export function FavoritesTab() {
               station={favorite.station}
               arrival={arrival}
               stationLabel={favorite.station.name}
-              isRouteSelected={
-                favorite.station.id === stationId && arrival.routeId === selectedRoute?.routeId
-              }
-              onSelectRoute={() => selectStation(favorite.station, arrival)}
             />
           ) : (
             <NoArrivalFavoriteCard
@@ -76,10 +64,10 @@ function NoArrivalFavoriteCard({ favorite, isLoading, isError }: NoArrivalFavori
   const { remove } = useFavorites(); // arrival이 없어 toggle 불가 -> id로 삭제한다.
 
   return (
-    <div className="flex min-h-36 flex-col rounded-xl border-2 border-border bg-card p-4 opacity-90 shadow-sm">
+    <div className="relative flex min-h-36 flex-col rounded-xl border-2 border-border bg-card p-4 opacity-90 shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <RouteBadge routeName={favorite.routeName} routeTypeCode={favorite.routeTypeCode} />
+          <ArrivalRouteLink route={favorite} stationId={favorite.station.id} />
           <span className="truncate text-sm font-semibold text-foreground">
             {favorite.destinationName} 방면
           </span>
@@ -87,7 +75,7 @@ function NoArrivalFavoriteCard({ favorite, isLoading, isError }: NoArrivalFavori
         <Button
           variant="primary"
           size="icon"
-          className="size-8 shrink-0"
+          className="relative z-10 size-8 shrink-0"
           aria-label={`${favorite.routeName}번 즐겨찾기 삭제`}
           onClick={() => remove(favorite.id)}
         >

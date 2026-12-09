@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { getRouteStations, getStationArrivals } from '@lib/busApi';
 import { stationArrivalsQueryOptions } from '@lib/busQueries';
 import type { BusArrival } from '@shared/types/bus';
@@ -24,7 +25,9 @@ function renderPanel() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const view = render(
     <QueryClientProvider client={queryClient}>
-      <StationArrivalsPanel station={station} />
+      <MemoryRouter>
+        <StationArrivalsPanel station={station} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
   return { queryClient, unmount: view.unmount };

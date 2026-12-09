@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter, useLocation } from 'react-router';
 import { ArrivalCard } from './ArrivalCard';
 import { useFavoritesStore } from '@features/favorites/favoritesStore';
 import type { BusArrival } from '@shared/types/bus';
@@ -16,19 +17,21 @@ beforeEach(() => {
   useFavoritesStore.setState({ favorites: [] });
 });
 
+function CurrentAddress() {
+  const { pathname } = useLocation();
+  return <output aria-label="현재 주소">{pathname}</output>;
+}
+
 function renderCard(overrides: Partial<BusArrival> = {}) {
-  const onSelectRoute = vi.fn();
   const station = makeStation({ id: 'S1', name: '강남역' });
-  const arrival = makeArrival({ stationId: 'S1', routeId: 'R1', routeName: '360', ...overrides });
+  const arrival = makeArrival({ stationId: 'S1', routeId: '200', routeName: '360', ...overrides });
   render(
-    <ArrivalCard
-      station={station}
-      arrival={arrival}
-      isRouteSelected={false}
-      onSelectRoute={onSelectRoute}
-    />,
+    <MemoryRouter initialEntries={['/stops/100']}>
+      <ArrivalCard station={station} arrival={arrival} />
+      <CurrentAddress />
+    </MemoryRouter>,
   );
-  return { user: userEvent.setup(), onSelectRoute };
+  return { user: userEvent.setup() };
 }
 
 describe('ArrivalCard 차량별 도착 정보', () => {
@@ -50,6 +53,7 @@ describe('ArrivalCard 차량별 도착 정보', () => {
 
     await user.click(screen.getByRole('button', { name: '상세 노선' }));
     expect(screen.getByRole('heading', { name: '전체 경유 정류장' })).toBeVisible();
+    expect(screen.getByLabelText('현재 주소')).toHaveTextContent(/^\/stops\/100$/);
     expect(screen.getAllByText('12석 남음')).toHaveLength(2);
   });
 
@@ -103,7 +107,7 @@ describe('ArrivalCard 차량별 도착 정보', () => {
     expect(secondVehicle.getByText('혼잡')).toBeVisible();
     expect(secondVehicle.queryByText('저상')).not.toBeInTheDocument();
     expect(screen.queryByText('-')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /88B번 지도에서 보기/ })).toHaveAccessibleDescription(
+    expect(screen.getByRole('link', { name: /88B번 노선 상세/ })).toHaveAccessibleDescription(
       /3분 후.*11분 후/,
     );
   });
@@ -128,7 +132,7 @@ describe('ArrivalCard 차량별 도착 정보', () => {
     renderCard({ first: null, second: null, status });
 
     expect(screen.getByText(label)).toBeVisible();
-    expect(screen.getByRole('button', { name: '360번 지도에서 보기' })).toHaveAccessibleDescription(
+    expect(screen.getByRole('link', { name: '360번 노선 상세' })).toHaveAccessibleDescription(
       label,
     );
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
@@ -136,8 +140,8 @@ describe('ArrivalCard 차량별 도착 정보', () => {
 });
 
 describe('ArrivalCard 즐겨찾기', () => {
-  it('별 버튼을 클릭하면 지도에서 노선을 선택하지 않고 즐겨찾기에 추가한다', async () => {
-    const { user, onSelectRoute } = renderCard();
+  it('별 버튼을 클릭하면 현재 정류장 주소에서 즐겨찾기에 추가한다', async () => {
+    const { user } = renderCard();
     const addButton = screen.getByRole('button', { name: /즐겨찾기 추가/ });
     expect(addButton).toHaveAttribute('aria-pressed', 'false');
 
@@ -148,14 +152,14 @@ describe('ArrivalCard 즐겨찾기', () => {
       'true',
     );
     expect(useFavoritesStore.getState().favorites).toHaveLength(1);
-    expect(onSelectRoute).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('현재 주소')).toHaveTextContent(/^\/stops\/100$/);
   });
 
-  it('카드 본문 클릭은 onSelectRoute를 부른다', async () => {
-    const { user, onSelectRoute } = renderCard();
+  it('카드의 노선 링크를 클릭하면 노선 상세 주소를 연다', async () => {
+    const { user } = renderCard();
 
-    await user.click(screen.getByRole('button', { name: /지도에서 보기/ }));
+    await user.click(screen.getByRole('link', { name: '360번 노선 상세' }));
 
-    expect(onSelectRoute).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText('현재 주소')).toHaveTextContent(/^\/routes\/200$/);
   });
 });

@@ -1,28 +1,22 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useState } from 'react';
+import { Link } from 'react-router';
 import { ChevronDown, Star } from 'lucide-react';
 import { Button } from '@shared/components/ui/Button';
 import { RouteBadge } from '@features/routes/RouteBadge';
 import type { BusArrival, BusStation } from '@shared/types/bus';
 import { useFavorites } from '@features/favorites/useFavorites';
 import { useRouteStationData } from '@features/routes/useRouteStationData';
+import { routePath } from '@features/selection/paths';
 import { ArrivalHero } from './ArrivalHero';
 import { RouteStationDetails } from './RouteStationDetails';
 
 type ArrivalCardProps = {
   station: BusStation;
   arrival: BusArrival;
-  isRouteSelected: boolean;
-  onSelectRoute: () => void;
   stationLabel?: string;
 };
 
-export function ArrivalCard({
-  station,
-  arrival,
-  isRouteSelected,
-  onSelectRoute,
-  stationLabel,
-}: ArrivalCardProps) {
+export function ArrivalCard({ station, arrival, stationLabel }: ArrivalCardProps) {
   // 즐겨찾기 상태는 store에서 직접 구독하며 favorites 변경 시 리렌더되어 별표 반영함.
   const { isFavorite, toggle } = useFavorites();
   const isFavorited = isFavorite(station.id, arrival.routeId);
@@ -36,34 +30,16 @@ export function ArrivalCard({
     isRouteExpanded,
   );
 
-  function handleCardKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      onSelectRoute();
-    }
-  }
-
   return (
-    <div
-      className={`rounded-xl border-2 bg-card shadow-sm transition-[border-color,box-shadow,background-color] hover:border-primary/60 hover:shadow-lg ${
-        isRouteSelected ? 'border-primary bg-accent/60' : 'border-border'
-      }`}
-    >
-      {/* 카드 본문이 클릭 트리거다. 클릭하면 지도에서 이 노선을 보여준다(onSelectRoute).
-          안의 별과 상세 노선 버튼은 stopPropagation으로 카드 클릭과 분리한다. */}
-      <article
-        className="flex min-h-36 cursor-pointer flex-col rounded-xl p-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
-        role="button"
-        tabIndex={0}
-        aria-pressed={isRouteSelected}
-        aria-label={`${arrival.routeName}번 지도에서 보기`}
-        aria-describedby={arrivalInfoId}
-        onClick={onSelectRoute}
-        onKeyDown={handleCardKeyDown}
-      >
+    <div className="rounded-xl border-2 border-border bg-card shadow-sm transition-[border-color,box-shadow] hover:border-primary/60 hover:shadow-lg">
+      <article className="relative flex min-h-36 flex-col rounded-xl p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <RouteBadge routeName={arrival.routeName} routeTypeCode={arrival.routeTypeCode} />
+            <ArrivalRouteLink
+              route={arrival}
+              stationId={station.id}
+              arrivalInfoId={arrivalInfoId}
+            />
             <span className="truncate text-sm font-semibold text-foreground">
               {arrival.destinationName} 방면
             </span>
@@ -71,13 +47,10 @@ export function ArrivalCard({
           <Button
             variant={isFavorited ? 'primary' : 'secondary'}
             size="icon"
-            className="size-8 shrink-0"
+            className="relative z-10 size-8 shrink-0"
             aria-label={`${arrival.routeName}번 즐겨찾기 ${isFavorited ? '삭제' : '추가'}`}
             aria-pressed={isFavorited}
-            onClick={(event) => {
-              event.stopPropagation();
-              toggle(station, arrival);
-            }}
+            onClick={() => toggle(station, arrival)}
           >
             <Star className="size-5 shrink-0" fill={isFavorited ? 'currentColor' : 'none'} />
           </Button>
@@ -91,13 +64,10 @@ export function ArrivalCard({
           <Button
             variant="link"
             size="xs"
-            className="shrink-0"
+            className="relative z-10 shrink-0"
             aria-expanded={isRouteExpanded}
             aria-controls={routeDetailsId}
-            onClick={(event) => {
-              event.stopPropagation();
-              setIsRouteExpanded((expanded) => !expanded);
-            }}
+            onClick={() => setIsRouteExpanded((expanded) => !expanded)}
           >
             상세 노선
             <ChevronDown
@@ -120,5 +90,28 @@ export function ArrivalCard({
         </div>
       )}
     </div>
+  );
+}
+
+type ArrivalRouteLinkProps = {
+  route: Pick<BusArrival, 'routeId' | 'routeName' | 'routeTypeCode' | 'stationOrder'>;
+  stationId: string;
+  arrivalInfoId?: string;
+};
+
+export function ArrivalRouteLink({ route, stationId, arrivalInfoId }: ArrivalRouteLinkProps) {
+  return (
+    <Link
+      to={routePath(route.routeId)}
+      state={{
+        fromApp: true,
+        boardingStop: { stationId, stationOrder: route.stationOrder },
+      }}
+      aria-label={`${route.routeName}번 노선 상세`}
+      aria-describedby={arrivalInfoId}
+      className="shrink-0 rounded-md after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-4 focus-visible:after:ring-ring"
+    >
+      <RouteBadge routeName={route.routeName} routeTypeCode={route.routeTypeCode} />
+    </Link>
   );
 }
