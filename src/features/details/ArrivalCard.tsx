@@ -44,13 +44,15 @@ export function ArrivalCard({
   }
 
   return (
-    <div>
-      {/* 카드 전체가 클릭 트리거다. 클릭하면 지도에서 이 노선을 보여준다(onSelectRoute).
+    <div
+      className={`rounded-xl border-2 bg-card shadow-sm transition-[border-color,box-shadow,background-color] hover:border-primary/60 hover:shadow-lg ${
+        isRouteSelected ? 'border-primary bg-accent/60' : 'border-border'
+      }`}
+    >
+      {/* 카드 본문이 클릭 트리거다. 클릭하면 지도에서 이 노선을 보여준다(onSelectRoute).
           안의 별과 상세 노선 버튼은 stopPropagation으로 카드 클릭과 분리한다. */}
       <article
-        className={`flex min-h-36 cursor-pointer flex-col rounded-xl border-2 bg-card p-4 shadow-sm transition-[border-color,box-shadow,background-color] hover:border-primary/60 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring ${
-          isRouteSelected ? 'border-primary bg-accent/60' : 'border-border'
-        }`}
+        className="flex min-h-36 cursor-pointer flex-col rounded-xl p-4 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring"
         role="button"
         tabIndex={0}
         aria-pressed={isRouteSelected}
@@ -106,12 +108,14 @@ export function ArrivalCard({
       </article>
 
       {isRouteExpanded && (
-        <RouteStationDetails
-          id={routeDetailsId}
-          stations={routeStationData.data?.stations}
-          arrival={arrival}
-          isLoading={routeStationData.isLoading}
-        />
+        <div className="px-4 pb-4">
+          <RouteStationDetails
+            id={routeDetailsId}
+            stations={routeStationData.data?.stations}
+            arrival={arrival}
+            isLoading={routeStationData.isLoading}
+          />
+        </div>
       )}
     </div>
   );
