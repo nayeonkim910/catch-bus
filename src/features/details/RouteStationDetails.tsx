@@ -1,7 +1,7 @@
-import { useEffect, useRef, type RefObject } from 'react';
-import { BusIcon } from '@shared/components/ui/BusIcon';
+import { useEffect, useRef } from 'react';
 import type { BusArrival, RouteStation } from '@shared/types/bus';
 import { getRouteTheme } from '@shared/utils/routeTheme';
+import { RouteStationRow } from './route-station-row/RouteStationRow';
 
 type RouteStationDetailsProps = {
   id: string;
@@ -9,65 +9,6 @@ type RouteStationDetailsProps = {
   arrival: BusArrival;
   isLoading: boolean;
 };
-
-type RouteStationItemProps = {
-  station: RouteStation;
-  targetStationId: string;
-  targetStationOrder: number;
-  currentStationSequence: number | null;
-  accentColor: string;
-  targetRef: RefObject<HTMLLIElement | null>;
-};
-
-function RouteStationItem({
-  station,
-  targetStationId,
-  targetStationOrder,
-  currentStationSequence,
-  accentColor,
-  targetRef,
-}: RouteStationItemProps) {
-  const isTarget = station.id === targetStationId && station.sequence === targetStationOrder;
-  // 정류장명은 중복될 수 있으므로 현재 버스 위치는 노선 내 순번으로 판별한다.
-  const isCurrent = station.sequence === currentStationSequence;
-  const isHighlighted = isTarget || isCurrent;
-
-  return (
-    <li
-      className={`relative flex min-h-16 items-center gap-3 rounded-lg py-2 pr-3 pl-11 ${isTarget ? 'bg-accent' : 'hover:bg-accent'}`}
-      ref={isTarget ? targetRef : undefined}
-    >
-      <span
-        className={`${isHighlighted ? 'size-5 border-[3px]' : 'size-3 border-2'} absolute left-5 z-10 -translate-x-1/2 rounded-full bg-card`}
-        style={{ borderColor: isHighlighted ? accentColor : '#94A3B8' }}
-        aria-hidden="true"
-      />
-
-      {isCurrent && (
-        <span
-          className="absolute left-5 z-20 grid size-8 -translate-x-1/2 place-items-center rounded-md border-2 border-white text-white shadow-md"
-          style={{ backgroundColor: accentColor }}
-          aria-label="현재 버스 위치"
-        >
-          <BusIcon className="h-5 w-6 stroke-[1.8]" />
-        </span>
-      )}
-
-      <span className="min-w-0 flex-1">
-        <strong
-          className={`block truncate text-sm ${isTarget ? 'text-primary' : 'text-foreground'}`}
-          title={station.name}
-        >
-          {station.name}
-          {isTarget && <span className="ml-1">· 선택 정류장</span>}
-        </strong>
-        <span className="mt-0.5 block text-xs text-muted-foreground">
-          {station.mobileNo ? `정류소 ${station.mobileNo}` : `${station.sequence}번째 정류장`}
-        </span>
-      </span>
-    </li>
-  );
-}
 
 export function RouteStationDetails({
   id,
@@ -104,7 +45,7 @@ export function RouteStationDetails({
           />
           <ol className="hover-scrollbar relative max-h-80 overflow-y-auto pr-2" ref={listRef}>
             {stations.map((station) => (
-              <RouteStationItem
+              <RouteStationRow
                 key={`${station.id}-${station.sequence}`}
                 station={station}
                 targetStationId={targetStationId}
