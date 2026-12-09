@@ -1,7 +1,4 @@
-import { User } from 'lucide-react';
-import { Button } from '@shared/components/ui/Button';
 import { StationSearch } from '@features/search/StationSearch';
-import { LoginDialog } from '@features/auth/LoginDialog';
 import { useSelectStation } from '@features/selection/useSelectStation';
 
 export function AppHeader() {
@@ -20,22 +17,6 @@ export function AppHeader() {
 
         <StationSearch onSelect={selectStation} floating />
       </div>
-
-      <nav
-        className="flex justify-end gap-2 px-2 lg:pointer-events-auto lg:absolute lg:top-4 lg:right-4 lg:h-12 lg:items-center"
-        aria-label="사용자 메뉴"
-      >
-        <LoginDialog>
-          <Button
-            variant="tertiary"
-            size="icon"
-            aria-label="내 계정"
-            className="lg:rounded-xl lg:bg-card lg:shadow-lg"
-          >
-            <User className="size-5 shrink-0" />
-          </Button>
-        </LoginDialog>
-      </nav>
     </header>
   );
 }
