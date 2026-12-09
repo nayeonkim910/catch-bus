@@ -1,24 +1,26 @@
 import { useEffect, useRef } from 'react';
-import type { BusArrival, RouteStation } from '@shared/types/bus';
+import type { RouteStation } from '@shared/types/bus';
 import { getRouteTheme } from '@shared/utils/routeTheme';
 import { RouteStationRow } from './route-station-row/RouteStationRow';
 
 type RouteStationDetailsProps = {
   id: string;
   stations: RouteStation[] | undefined;
-  arrival: BusArrival;
+  boardingStop?: Pick<RouteStation, 'id' | 'sequence'>;
+  currentStationSequence?: number | null;
+  routeTypeCode: number;
   isLoading: boolean;
 };
 
 export function RouteStationDetails({
   id,
   stations,
-  arrival,
+  boardingStop,
+  currentStationSequence = null,
+  routeTypeCode,
   isLoading,
 }: RouteStationDetailsProps) {
-  const { stationId: targetStationId, stationOrder: targetStationOrder } = arrival;
-  const currentStationSequence = arrival.first?.currentStationSequence ?? null;
-  const theme = getRouteTheme(arrival.routeTypeCode);
+  const theme = getRouteTheme(routeTypeCode);
   const listRef = useRef<HTMLOListElement>(null);
   const targetRef = useRef<HTMLLIElement>(null);
 
@@ -28,7 +30,7 @@ export function RouteStationDetails({
     if (!list || !target) return;
 
     list.scrollTop = target.offsetTop - list.clientHeight / 2 + target.clientHeight / 2;
-  }, [stations, targetStationId, targetStationOrder]);
+  }, [stations, boardingStop?.id, boardingStop?.sequence]);
 
   return (
     <div className="col-span-full border-t border-border pt-3" id={id}>
@@ -48,8 +50,9 @@ export function RouteStationDetails({
               <RouteStationRow
                 key={`${station.id}-${station.sequence}`}
                 station={station}
-                targetStationId={targetStationId}
-                targetStationOrder={targetStationOrder}
+                isTarget={
+                  station.id === boardingStop?.id && station.sequence === boardingStop.sequence
+                }
                 currentStationSequence={currentStationSequence}
                 accentColor={theme.accentColor}
                 targetRef={targetRef}
