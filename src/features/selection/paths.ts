@@ -10,3 +10,7 @@ export function isBusId(value: string | undefined): value is string {
 export function stationPath(stationId: string) {
   return generatePath(STATION_PATH, { stationId });
 }
+
+export function routePath(routeId: string) {
+  return generatePath(ROUTE_PATH, { routeId });
+}

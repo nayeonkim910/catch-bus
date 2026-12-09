@@ -7,9 +7,10 @@ import { RouteStationDetails } from './RouteStationDetails';
 type RouteDetailBodyProps = {
   routeInfo: UseQueryResult<RouteInfo | null>;
   stations: UseQueryResult<RouteStation[]>;
+  boardingStop?: Pick<RouteStation, 'id' | 'sequence'>;
 };
 
-export function RouteDetailBody({ routeInfo, stations }: RouteDetailBodyProps) {
+export function RouteDetailBody({ routeInfo, stations, boardingStop }: RouteDetailBodyProps) {
   if (routeInfo.isPending || (routeInfo.data && stations.isPending)) {
     return <LoadingMask variant="section" />;
   }
@@ -45,6 +46,7 @@ export function RouteDetailBody({ routeInfo, stations }: RouteDetailBodyProps) {
       id="route-stops"
       layout="panel"
       stations={stations.data}
+      boardingStop={boardingStop}
       isLoading={false}
       routeTypeCode={routeInfo.data.typeCode}
     />

@@ -1,12 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, type RefObject } from 'react';
+import { useLocation } from 'react-router';
 import { Button } from '@shared/components/ui/Button';
 import { getRouteTheme } from '@shared/utils/routeTheme';
 import { useSelectedRoute, useSelectionStore } from '@features/selection/selectionStore';
 import { isBusId } from '@features/selection/paths';
 import { useSelectStation } from '@features/selection/useSelectStation';
-import { routeInfoQueryOptions } from '@lib/busQueries';
-import type { BusStation } from '@shared/types/bus';
+import { routeInfoQueryOptions, stationInfoQueryOptions } from '@lib/busQueries';
+import type { BusArrival, BusStation } from '@shared/types/bus';
 import { RouteOverlayPanel } from './RouteOverlayPanel';
 import { useBusLocations } from './useBusLocations';
 import { useBusMarkers } from './useBusMarkers';
@@ -26,14 +27,36 @@ type MapPanelProps = {
 };
 
 export function MapPanel({ station, detailRouteId, detailsPanelRef }: MapPanelProps) {
+  const { state } = useLocation();
+  const queryClient = useQueryClient();
+  const validDetailRoute = isBusId(detailRouteId);
+  const boardingStop: Pick<BusArrival, 'stationId' | 'stationOrder'> | undefined = validDetailRoute
+    ? state?.boardingStop
+    : undefined;
+
   const selectionSeq = useSelectionStore((state) => state.selectionSeq);
   const selectedRoute = useSelectedRoute(detailRouteId ? undefined : station?.id);
   const { data: detailRoute } = useQuery({
     ...routeInfoQueryOptions(detailRouteId ?? ''),
-    enabled: isBusId(detailRouteId),
+    enabled: validDetailRoute,
   });
   const selectStation = useSelectStation();
   const clearRoute = useSelectionStore((state) => state.clearRoute);
+  const routeId = detailRoute?.id ?? selectedRoute?.routeId ?? null;
+  const routeLine = useRouteLine(routeId);
+  const routeStations = useRouteStations(routeId);
+  const busLocations = useBusLocations(routeId);
+
+  let selectedStation = station;
+  if (boardingStop) {
+    selectedStation =
+      queryClient.getQueryData(stationInfoQueryOptions(boardingStop.stationId).queryKey) ??
+      routeStations.data?.find(
+        (stop) => stop.id === boardingStop.stationId && stop.sequence === boardingStop.stationOrder,
+      ) ??
+      null;
+  }
+
   const location = useCurrentLocation();
   const {
     containerRef,
@@ -41,23 +64,18 @@ export function MapPanel({ station, detailRouteId, detailsPanelRef }: MapPanelPr
     errorMessage: mapError,
     searchCenter,
     canShowStations,
-  } = useKakaoMap({ station, selectionSeq });
+  } = useKakaoMap({ station: selectedStation, selectionSeq });
   const nearbyStations = useNearbyStations(canShowStations ? searchCenter : null);
   const visibleStations = useMemo(() => {
     const stations = canShowStations ? (nearbyStations.data ?? []) : [];
 
     // 주변 조회가 로딩·실패 상태여도 사용자가 선택한 정류장은 지도에 유지한다.
-    if (!station) return stations;
+    if (!selectedStation) return stations;
 
-    return stations.some((nearbyStation) => nearbyStation.id === station.id)
+    return stations.some((nearbyStation) => nearbyStation.id === selectedStation.id)
       ? stations
-      : [...stations, station];
-  }, [canShowStations, nearbyStations.data, station]);
-
-  const routeId = detailRoute?.id ?? selectedRoute?.routeId ?? null;
-  const routeLine = useRouteLine(routeId);
-  const routeStations = useRouteStations(routeId);
-  const busLocations = useBusLocations(routeId);
+      : [...stations, selectedStation];
+  }, [canShowStations, nearbyStations.data, selectedStation]);
 
   // 차량은 좌표 없이 정류장 순번만 주므로, stationId로 경유 정류장 좌표를 찾는 조회 맵을 만든다.
   const stationsById = useMemo(() => {
@@ -73,13 +91,18 @@ export function MapPanel({ station, detailRouteId, detailsPanelRef }: MapPanelPr
   if (!overviewPoints?.length && !routeLine.isPending) {
     overviewPoints = routeStations.data;
   }
-  useRouteMapViewport(map, detailRoute?.id, overviewPoints, detailsPanelRef);
+  useRouteMapViewport(
+    map,
+    boardingStop ? undefined : detailRoute?.id,
+    overviewPoints,
+    detailsPanelRef,
+  );
   useCurrentLocationMarker(map, location.coordinates);
   // 정류장 마커는 항상 유지되고, 아래 노선 오버레이(선·차량)만 선택에 따라 얹혔다 사라진다.
   useStationMarkers({
     map,
     stations: visibleStations,
-    selectedStationId: station?.id ?? null,
+    selectedStationId: selectedStation?.id ?? null,
     onStationSelect: selectStation,
   });
   useRoutePolyline(map, routeLine.data, routeAccentColor);
