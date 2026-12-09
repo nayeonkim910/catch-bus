@@ -1,6 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import { LoaderCircle } from 'lucide-react';
 import { Button } from '@shared/components/ui/Button';
+import { LoadingMask } from '@shared/components/ui/LoadingMask';
 import { EmptyState } from '@shared/components/ui/EmptyState';
 import type { BusStation } from '@shared/types/bus';
 import { StationArrivalsPanel } from './StationArrivalsPanel';
@@ -17,7 +17,7 @@ export function StationTab({ query }: { query: UseQueryResult<BusStation> | null
   if (query.isPending) {
     return (
       <div className="grid flex-1 place-items-center" aria-busy="true">
-        <LoaderCircle className="size-6 animate-spin text-primary" aria-hidden />
+        <LoadingMask variant="section" />
       </div>
     );
   }
