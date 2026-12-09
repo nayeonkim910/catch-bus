@@ -20,7 +20,7 @@ export function RouteDetail() {
 
   return (
     <section
-      className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-background px-3 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:gap-3 sm:p-4"
+      className="flex min-h-0 flex-1 flex-col gap-2 bg-background px-3 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:gap-3 sm:p-4"
       aria-label="노선 상세"
       aria-busy={routeInfo.isPending}
     >

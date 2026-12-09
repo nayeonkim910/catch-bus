@@ -43,6 +43,7 @@ export function RouteDetailBody({ routeInfo, stations }: RouteDetailBodyProps) {
   return (
     <RouteStationDetails
       id="route-stops"
+      layout="panel"
       stations={stations.data}
       isLoading={false}
       routeTypeCode={routeInfo.data.typeCode}
