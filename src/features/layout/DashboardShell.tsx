@@ -48,6 +48,7 @@ export function DashboardShell() {
           <DetailsSheet
             key={panelKey}
             startOpen={Boolean(stationId || routeId)}
+            isRoute={Boolean(routeId)}
             title={routeId ? '노선 상세' : '정류장 상세'}
           >
             {panelContent}
