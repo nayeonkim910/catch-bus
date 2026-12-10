@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Drawer } from 'vaul';
+import { Button } from '@shared/components/ui/Button';
 import { useSelectionStore } from '@features/selection/selectionStore';
 
 /**
@@ -13,10 +14,12 @@ export function DetailsSheet({
   children,
   startOpen,
   title,
+  isRoute = false,
 }: {
   children: ReactNode;
   startOpen: boolean;
   title: string;
+  isRoute?: boolean;
 }) {
   const selectionSeq = useSelectionStore((state) => state.selectionSeq);
   const [open, setOpen] = useState(startOpen);
@@ -30,6 +33,16 @@ export function DetailsSheet({
 
   return (
     <Drawer.Root open={open} onOpenChange={setOpen}>
+      {isRoute && !open && (
+        <Drawer.Trigger asChild>
+          <Button
+            variant="secondary"
+            className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-30 bg-card shadow-md"
+          >
+            노선 상세 보기
+          </Button>
+        </Drawer.Trigger>
+      )}
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-40 bg-black/40" />
         <Drawer.Content
