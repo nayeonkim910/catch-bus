@@ -8,7 +8,7 @@ export function DetailsPanel({ children, ref }: { children: ReactNode; ref?: Ref
   return (
     <aside
       ref={ref}
-      className="absolute inset-y-4 left-4 z-20 flex w-(--details-panel) flex-col overflow-hidden rounded-[1.25rem] border border-border/70 bg-card/90 shadow-[0_20px_50px_rgba(15,23,42,0.14)] backdrop-blur-xl"
+      className="absolute top-18 bottom-4 left-4 z-20 flex w-(--details-panel) flex-col overflow-hidden rounded-[1.25rem] border border-border/70 bg-card/90 shadow-[0_20px_50px_rgba(15,23,42,0.14)] backdrop-blur-xl"
       aria-label="상세 패널"
     >
       {children}
