@@ -1,9 +1,7 @@
 import { Link } from 'react-router';
-import { StationSearch } from '@features/search/StationSearch';
-import { useSelectStation } from '@features/selection/useSelectStation';
+import { SearchPanel } from '@features/search/SearchPanel';
 
 export function AppHeader() {
-  const selectStation = useSelectStation();
   return (
     <header className="relative z-40 flex h-(--header-h) justify-between gap-2 border-b-2 border-border p-2 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-0 lg:block lg:h-0 lg:border-0 lg:p-0">
       <div className="flex lg:contents">
@@ -16,7 +14,7 @@ export function AppHeader() {
           <span className="text-primary">Bus</span>
         </Link>
 
-        <StationSearch onSelect={selectStation} floating />
+        <SearchPanel />
       </div>
     </header>
   );
