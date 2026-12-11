@@ -1,21 +1,9 @@
-import { Link } from 'react-router';
 import { SearchPanel } from '@features/search/SearchPanel';
 
 export function AppHeader() {
   return (
-    <header className="relative z-40 flex h-(--header-h) justify-between gap-2 border-b-2 border-border p-2 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-0 lg:block lg:h-0 lg:border-0 lg:p-0">
-      <div className="flex lg:contents">
-        <Link
-          className="flex self-stretch items-center px-3.5 text-xl font-extrabold tracking-[-1.2px] text-foreground no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:px-4.5 sm:text-[21px] lg:hidden"
-          to="/"
-          aria-label="Catch Bus 홈"
-        >
-          <span className="hidden sm:inline">Catch&nbsp;</span>
-          <span className="text-primary">Bus</span>
-        </Link>
-
-        <SearchPanel />
-      </div>
+    <header className="relative z-30 flex h-(--header-h) items-center px-2 lg:pointer-events-none lg:absolute lg:top-4 lg:left-4 lg:h-auto lg:p-0">
+      <SearchPanel />
     </header>
   );
 }

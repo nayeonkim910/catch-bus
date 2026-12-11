@@ -39,10 +39,7 @@ export function SearchPanel() {
   }
 
   return (
-    <div
-      className="relative ml-1.5 w-[calc(100%-12px)] sm:ml-3 sm:w-[calc(100%-24px)] lg:pointer-events-auto lg:absolute lg:top-4 lg:left-1/2 lg:ml-0 lg:w-[min(440px,calc(100vw-46rem))] lg:-translate-x-1/2"
-      ref={containerRef}
-    >
+    <div className="relative w-full lg:pointer-events-auto lg:w-88" ref={containerRef}>
       <SearchBar
         query={query}
         isLoading={isLoading}
