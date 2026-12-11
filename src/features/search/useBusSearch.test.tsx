@@ -1,23 +1,26 @@
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { searchStations } from '@lib/busApi';
+import { searchBusRoutes, searchStations } from '@lib/busApi';
 import { makeStation } from '@test/fixtures';
 import type { BusStation } from '@shared/types/bus';
-import { useStationSearch } from './useStationSearch';
+import { useBusSearch } from './useBusSearch';
 
 // 실제 네트워크 대신 검색 API만 대체한다. 나머지 busApi 함수는 원본을 유지한다.
 vi.mock('../../lib/busApi', async (importActual) => ({
   ...(await importActual<typeof import('@lib/busApi')>()),
+  searchBusRoutes: vi.fn(),
   searchStations: vi.fn(),
 }));
 
 const mockedSearchStations = vi.mocked(searchStations);
+const mockedSearchRoutes = vi.mocked(searchBusRoutes);
 
 type SearchResponse = Awaited<ReturnType<typeof searchStations>>;
+const meta = { updatedAt: '2026-07-27T00:00:00Z' };
 
 function stationResponse(stations: BusStation[]): SearchResponse {
-  return { data: { stations }, meta: { updatedAt: '2026-07-27T00:00:00Z' } };
+  return { data: { stations }, meta };
 }
 
 function resolveWith(stations: BusStation[]) {
@@ -36,18 +39,19 @@ function deferred<T>() {
 // 테스트마다 캐시가 새어나가지 않도록 QueryClient를 매번 새로 만든다.
 function renderSearchHook() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return renderHook(() => useStationSearch(), {
+  return renderHook(() => useBusSearch(), {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     ),
   });
 }
 
-afterEach(() => {
+beforeEach(() => {
   vi.clearAllMocks();
+  mockedSearchRoutes.mockResolvedValue({ data: { routes: [] }, meta });
 });
 
-describe('useStationSearch', () => {
+describe('useBusSearch', () => {
   it('초기에는 결과 창이 닫혀 있고 조회하지 않는다', () => {
     const { result } = renderSearchHook();
 
@@ -55,20 +59,49 @@ describe('useStationSearch', () => {
     expect(result.current.isLoading).toBe(false);
     expect(result.current.stations).toEqual([]);
     expect(mockedSearchStations).not.toHaveBeenCalled();
+    expect(mockedSearchRoutes).not.toHaveBeenCalled();
   });
 
-  it('검색어를 제출하면 조회 결과가 노출된다', async () => {
-    const station = makeStation({ id: 'S1', name: '강남역' });
+  it.each(['수원역1번', '02013'])('%s로 정류장 결과를 찾을 수 있다', async (query) => {
+    const station = makeStation({ name: '수원역1번출구', mobileNo: '02013' });
     resolveWith([station]);
     const { result } = renderSearchHook();
 
-    act(() => result.current.setQuery('강남'));
+    act(() => result.current.setQuery(query));
+    act(() => result.current.submitSearch());
+
+    await waitFor(() => expect(result.current.stations).toEqual([station]));
+    expect(mockedSearchStations).toHaveBeenCalledWith(query, expect.any(AbortSignal));
+  });
+
+  it.each(['땡큐', '88'])('%s를 검색하면 노선과 정류장을 모두 조회한다', async (query) => {
+    const route = {
+      id: 'R1',
+      name: '땡큐88-1',
+      typeCode: 13,
+      typeName: '일반',
+      regionName: '남양주시',
+      adminName: '남양주시',
+      startStationId: 'S1',
+      startStationName: '기점',
+      endStationId: 'S2',
+      endStationName: '종점',
+    };
+    const station = makeStation({ name: '땡큐88정류장' });
+    mockedSearchRoutes.mockResolvedValue({ data: { routes: [route] }, meta });
+    resolveWith([station]);
+    const { result } = renderSearchHook();
+
+    act(() => result.current.setQuery(query));
     act(() => result.current.submitSearch());
 
     expect(result.current.isOpen).toBe(true);
-    await waitFor(() => expect(result.current.stations).toEqual([station]));
-    expect(result.current.isLoading).toBe(false);
-    expect(mockedSearchStations).toHaveBeenCalledWith('강남', expect.any(AbortSignal));
+    await waitFor(() => {
+      expect(result.current.routes).toEqual([route]);
+      expect(result.current.stations).toEqual([station]);
+    });
+    expect(mockedSearchRoutes).toHaveBeenCalledWith(query, expect.any(AbortSignal));
+    expect(mockedSearchStations).toHaveBeenCalledWith(query, expect.any(AbortSignal));
   });
 
   it('조회 중에는 isLoading이 true이고 완료되면 false가 된다', async () => {
@@ -148,8 +181,11 @@ describe('useStationSearch', () => {
     expect(result.current.isOpen).toBe(false);
   });
 
-  it('조회가 실패하면 isError가 true가 된다', async () => {
-    mockedSearchStations.mockRejectedValue(new Error('network error'));
+  it('첫 조회에 실패한 검색어를 다시 제출하면 정류장 결과를 표시한다', async () => {
+    const station = makeStation();
+    mockedSearchStations
+      .mockRejectedValueOnce(new Error('network error'))
+      .mockResolvedValueOnce(stationResponse([station]));
     const { result } = renderSearchHook();
 
     act(() => result.current.setQuery('강남'));
@@ -157,5 +193,10 @@ describe('useStationSearch', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.isLoading).toBe(false);
+
+    act(() => result.current.submitSearch());
+
+    await waitFor(() => expect(result.current.stations).toEqual([station]));
+    expect(result.current.isError).toBe(false);
   });
 });

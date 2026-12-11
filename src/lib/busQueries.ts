@@ -7,6 +7,7 @@ import {
   getStationArrivals,
   getStationInfo,
   isNotFound,
+  searchBusRoutes,
   searchStations,
 } from './busApi';
 
@@ -99,5 +100,14 @@ export function searchStationsQueryOptions(query: string) {
     queryFn: ({ signal }) => searchStations(query, signal),
     staleTime: STATION_SEARCH_STALE_TIME_MS,
     select: (response) => response.data.stations,
+  });
+}
+
+export function searchRoutesQueryOptions(query: string) {
+  return queryOptions({
+    queryKey: ['route-search', query],
+    queryFn: ({ signal }) => searchBusRoutes(query, signal),
+    staleTime: STATION_SEARCH_STALE_TIME_MS,
+    select: (response) => response.data.routes,
   });
 }
