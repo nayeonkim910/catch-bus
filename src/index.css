@@ -2,29 +2,20 @@
 @import 'tw-animate-css';
 
 /*
-  Catch Bus 디자인 시스템 토큰 (Tailwind v4)
+  Catch Bus는 실제 화면에서 반복되는 디자인 결정을 기준으로 Urban Harbor 디자인 시스템을 점진적으로 도입한다.
+  폰트·반경·그림자는 @theme에서 관리한다. 색상은 다음 순서로 연결한다.
 
-  구조
-  1. @theme            정적 토큰(폰트, radius, shadow). 유틸 자동 생성.
-  2. :root primitive   hex 원시 팔레트. 테마 불변. 색의 유일한 출처.
-  3. :root / [data-theme] semantic  역할 토큰. 테마마다 primitive를 다르게 참조.
-  4. @theme inline     semantic을 --color-* 네임스페이스에 연결. 테마 스왑을 위해 inline 필수.
+  1. Primitive 팔레트는 :root에 팔레트를 정의하고, 보드에서 현재 화면에 필요한 색상 단계부터 추가한다.
+  2. Semantic 토큰은 배경·전경·액션·상태 등 역할별로 기존 토큰을 먼저 재사용한다.
+     라이트 기본값은 :root와 [data-theme='light']에 정의하고, 다크 값은 [data-theme='dark']에서 같은 토큰 이름으로 재정의한다.
+  3. 컴포넌트에서 사용할 시멘틱·도메인 색상을 @theme inline에 연결한다.
+     원시 팔레트 토큰은 @theme inline에 직접 노출하지 않고 반드시 시멘틱·도메인 토큰을 거쳐 사용한다.
+     예를 들어 라이트의 --harbor-blue-600은 --primary를 거쳐 bg-primary로 쓰인다.
 
-  색값은 hex로 저작하고 전경/배경 쌍을 card와 background 두 표면 양쪽에서 WCAG로 계산했다.
-  본문 4.5:1, UI 경계/큰텍스트/그래픽 표식 3:1을 통과시켰다. hero 도착숫자는 --foreground로
-  표시하며 두 표면에서 AAA 7:1을 넘는다. 총 48쌍 통과(0 실패).
-
-  기본 팔레트 제거(--color-*: initial)와 primitive의 named 유틸 승격은
-  기존 컴포넌트(기본색 사용 24파일)를 semantic으로 치환한 뒤 후속 단계에서 켠다.
-  그때 아래 @theme 블록 맨 위에 다음을 추가한다.
-    --color-*: initial;
-    --color-white: #fff; --color-black: #000;
-    --color-transparent: transparent; --color-current: currentColor;
-  그리고 primitive 팔레트를 :root에서 @theme로 옮겨 --color-gray-* 형태로 노출한다.
+  기능 전용 스타일은 해당 기능에 둔다. 공용 토큰이나 variant를 추가할 때는 공유할 역할과
+  기존 체계로 표현하기 어려운 이유를 확인한다. 전역 매핑을 바꾸면 기존 사용처에서 두 테마의
+  기본·호버·포커스·선택 상태와 실제 인접 배경 위의 대비를 검수한다.
 */
-
-/* 테마 스왑은 [data-theme] 선택자 + @theme inline으로만 한다. dark: variant는 쓰지 않으므로
-   @custom-variant는 정의하지 않는다. */
 
 @theme {
   --font-sans: 'Pretendard Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -35,7 +26,7 @@
   --radius-xl: 1rem;
 
   --radius-search-bar: 14px;
-  --shadow-search-bar: 0 8px 24px rgb(32 51 67 / 12%), 0 2px 6px rgb(32 51 67 / 6%);
+  --shadow-floating: 0 8px 24px rgb(32 51 67 / 12%), 0 2px 6px rgb(32 51 67 / 6%);
   --shadow-search-focus: 0 10px 28px rgb(32 51 67 / 16%), 0 2px 8px rgb(32 51 67 / 8%);
   --shadow-tooltip: 0 6px 16px rgb(32 51 67 / 22%);
 
@@ -48,10 +39,14 @@
 /* 1. primitive 팔레트 (hex, 테마 불변) */
 :root {
   /* Urban Harbor 보드. 기존 blue 스케일과 구분하여 적용 화면부터 전환한다. */
+  --harbor-blue-50: #edf4fa;
   --harbor-blue-200: #aed0eb;
   --harbor-blue-300: #7bb3de;
   --harbor-blue-400: #4e93c9;
   --harbor-blue-600: #255e8e;
+  --harbor-blue-700: #1d4b73;
+
+  --harbor-blue-900: #0f2a42;
 
   --navy-700: #243b53;
   --navy-800: #1b2d40;
@@ -165,8 +160,6 @@
 [data-theme='light'] {
   color-scheme: light;
 
-  --search-action: var(--harbor-blue-600);
-  --search-action-foreground: var(--primary-foreground);
   --search-action-hover: var(--brand-chrome);
   --search-action-pressed: var(--search-action-hover);
 
@@ -175,12 +168,12 @@
   --brand-chrome-hover: var(--navy-900);
   --brand-accent: var(--sky-400);
 
-  --search-ring: var(--sky-500);
   --search-foreground: var(--neutral-900);
   --search-muted-foreground: var(--neutral-600);
   --search-border: var(--neutral-500);
   --search-surface: var(--card);
-  --search-border-selected: var(--search-action);
+  --surface-selected: var(--harbor-blue-50);
+  --border-selected: var(--primary);
   --search-halo: color-mix(in srgb, var(--brand-accent) 35%, transparent);
   --search-clear-hover: var(--accent);
   --brand-chrome-border: transparent;
@@ -200,13 +193,14 @@
   --accent: var(--blue-50);
   --accent-foreground: var(--gray-900);
 
-  --primary: var(--blue-600);
+  --primary: var(--harbor-blue-600);
   --primary-foreground: #ffffff;
-  --primary-hover: var(--blue-700);
+  --primary-hover: var(--harbor-blue-700);
 
   --border: var(--gray-200);
-  --input: var(--gray-500); /* 입력창 경계는 WCAG 1.4.11에서 3:1 필요. gray-300은 1.61로 미달 */
-  --ring: var(--blue-500);
+  --input: var(--gray-500);
+  --border-strong: var(--neutral-300);
+  --ring: var(--sky-500);
 
   --danger: var(--red-600);
   --danger-foreground: #ffffff;
@@ -215,27 +209,27 @@
   --warning: var(--amber-500);
   --warning-foreground: var(--gray-950);
   --warning-muted: var(--amber-50);
+  --warning-muted-foreground: var(--amber-700);
   --success: var(--green-600);
   --success-foreground: #ffffff;
   --success-muted: var(--green-50);
   --info: var(--blue-600);
   --info-foreground: #ffffff;
   --info-muted: var(--blue-50);
+  --map-locating-border: var(--info-muted);
 
   /* 노선 유형색은 버스 실제 도색 기준이다. 광역/급행 계열은 빨강(빨간버스), 시내 계열은 초록.
      시내와 마을은 같은 초록이고 구분은 노선 번호와 유형 라벨이 한다. 색은 유일한 식별자가 아니다. */
   --route-express: var(--red-700); /* 광역급행 14, 직행좌석 11/21, 순환 16 */
   --route-local: var(--green-700); /* 시내 계열 초록. 일반 13/23, 좌석 12/22, 마을 30 */
 
-  /* 혼잡도(crowded 1~4). 도트/바 그래픽 표식으로만 사용(3:1). 텍스트 색 아님. 레벨 라벨은 --foreground. */
+  /* 혼잡도(crowded 1~4). 도트와 바에 혼잡 단계 색을 쓰고 라벨은 --foreground로 표시한다. */
   --congestion-1: var(--green-600); /* 여유 */
   --congestion-2: var(--amber-600); /* 보통 */
   --congestion-3: var(--orange-500); /* 혼잡 */
   --congestion-4: var(--red-600); /* 매우혼잡 */
 
-  /* 곧 도착 강조색. card 위 5.72, background 위 5.39로 AA 본문 4.5 충족(크기 무관).
-     기본 도착숫자는 --foreground(17:1, AAA). ArrivalCard 30px는 큰 텍스트, FavoriteCard 18px는 본문.
-     orange-600에서 교체(2026-07-30): AA를 맞춘 주황은 갈색으로 읽혀 긴급감 상실 + brand 파랑과 채도 불일치. */
+  /* 도착 임박 시간은 마젠타로 강조한다. */
   --arrival-imminent: var(--magenta-600);
 
   /* 재사용으로 새 토큰을 만들지 않은 것(누락 아니라 판단):
@@ -250,8 +244,6 @@
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --search-action: var(--harbor-blue-300);
-  --search-action-foreground: var(--neutral-950);
   --search-action-hover: var(--harbor-blue-200);
   --search-action-pressed: var(--harbor-blue-400);
 
@@ -260,12 +252,12 @@
   --brand-chrome-foreground: var(--neutral-50);
   --brand-accent: var(--sky-300);
 
-  --search-ring: var(--sky-300);
   --search-foreground: var(--neutral-50);
   --search-muted-foreground: var(--neutral-300);
   --search-border: var(--neutral-700);
   --search-surface: var(--neutral-900);
-  --search-border-selected: var(--harbor-blue-400);
+  --surface-selected: var(--harbor-blue-900);
+  --border-selected: var(--harbor-blue-400);
   --search-halo: color-mix(in srgb, var(--sky-300) 30%, transparent);
   --search-clear-hover: var(--neutral-800);
   --brand-chrome-border: var(--search-border);
@@ -281,17 +273,18 @@
   --muted: var(--gray-900); /* card보다 어둡게(라이트 모드의 card>background>muted 순서와 동일 방향) */
   --muted-hover: var(--gray-600);
   --muted-foreground: var(--gray-300);
-  --subtle-foreground: var(--gray-400); /* 다크는 별도 값. gray-500은 gray-950 위 3.81로 미달 */
+  --subtle-foreground: var(--gray-400);
   --accent: var(--blue-950);
   --accent-foreground: var(--gray-50);
 
-  --primary: var(--blue-400);
-  --primary-foreground: var(--gray-950);
-  --primary-hover: var(--blue-300);
+  --primary: var(--harbor-blue-300);
+  --primary-foreground: var(--neutral-950);
+  --primary-hover: var(--harbor-blue-200);
 
-  --border: var(--gray-400); /* card(700)와 인접 단계는 3:1 미달 실측(1.41). 400에서 4.34로 통과 */
-  --input: var(--gray-500); /* 다크 경계도 3:1 필요. gray-700은 gray-900 위 1.31로 미달 */
-  --ring: var(--blue-400);
+  --border: var(--neutral-700);
+  --input: var(--gray-500);
+  --border-strong: var(--neutral-600);
+  --ring: var(--sky-300);
 
   --danger: var(--red-400);
   --danger-foreground: var(--gray-950);
@@ -300,12 +293,14 @@
   --warning: var(--amber-400);
   --warning-foreground: var(--gray-950);
   --warning-muted: var(--amber-950);
+  --warning-muted-foreground: var(--amber-300);
   --success: var(--green-400);
   --success-foreground: var(--gray-950);
   --success-muted: var(--green-950);
   --info: var(--blue-400);
   --info-foreground: var(--gray-950);
   --info-muted: var(--blue-950);
+  --map-locating-border: var(--border-selected);
 
   --route-express: var(--red-400);
   --route-local: var(--green-400);
@@ -315,27 +310,27 @@
   --congestion-3: var(--orange-400);
   --congestion-4: var(--red-400);
 
-  --arrival-imminent: var(--magenta-400); /* card 6.75, background 7.35 */
+  --arrival-imminent: var(--magenta-400);
 
   --map-overlay: var(--gray-900);
   --map-marker-stroke: var(--gray-900);
 }
 
-/* 4. semantic을 Tailwind 색 네임스페이스로 (테마 스왑 위해 inline 필수) */
+/* 4. 시멘틱·도메인 토큰을 Tailwind 색상 유틸리티에 연결한다. */
 @theme inline {
   --color-search-surface: var(--search-surface);
-  --color-search-border-selected: var(--search-border-selected);
+  --color-surface-selected: var(--surface-selected);
+  --color-border-selected: var(--border-selected);
   --color-search-halo: var(--search-halo);
   --color-search-clear-hover: var(--search-clear-hover);
   --color-brand-chrome-border: var(--brand-chrome-border);
   --color-guidance-surface: var(--guidance-surface);
   --color-guidance-border: var(--guidance-border);
-  --color-search-action: var(--search-action);
+  --color-search-action-hover: var(--search-action-hover);
   --color-search-action-pressed: var(--search-action-pressed);
   --color-brand-chrome-foreground: var(--brand-chrome-foreground);
   --color-brand-chrome: var(--brand-chrome);
   --color-brand-chrome-hover: var(--brand-chrome-hover);
-  --color-search-ring: var(--search-ring);
   --color-brand-accent: var(--brand-accent);
   --color-search-foreground: var(--search-foreground);
   --color-search-muted-foreground: var(--search-muted-foreground);
@@ -358,6 +353,7 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-hover: var(--primary-hover);
 
+  --color-border-strong: var(--border-strong);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -369,11 +365,13 @@
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-warning-muted: var(--warning-muted);
+  --color-warning-muted-foreground: var(--warning-muted-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-success-muted: var(--success-muted);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
+  --color-map-locating-border: var(--map-locating-border);
   --color-info-muted: var(--info-muted);
 
   --color-route-express: var(--route-express);

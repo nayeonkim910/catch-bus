@@ -5,7 +5,7 @@ export type Coordinates = {
   longitude: number;
 };
 
-type LocationStatus = 'idle' | 'loading' | 'success' | 'error';
+export type LocationStatus = 'idle' | 'loading' | 'success' | 'denied' | 'error';
 
 function getLocationErrorMessage(error: GeolocationPositionError) {
   if (error.code === error.PERMISSION_DENIED) {
@@ -18,24 +18,24 @@ function getLocationErrorMessage(error: GeolocationPositionError) {
 export function useCurrentLocation() {
   const [coordinates, setCoordinates] = useState<Coordinates | null>(null);
   const [status, setStatus] = useState<LocationStatus>('idle');
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string } | null>(null);
 
   useEffect(() => {
-    if (!errorMessage) return;
+    if (!error) return;
 
-    const timeoutId = window.setTimeout(() => setErrorMessage(null), 3_000);
+    const timeoutId = window.setTimeout(() => setError(null), 3_000);
     return () => window.clearTimeout(timeoutId);
-  }, [errorMessage]);
+  }, [error]);
 
   function requestLocation() {
     if (!navigator.geolocation) {
       setStatus('error');
-      setErrorMessage('현재 브라우저에서는 위치 기능을 사용할 수 없습니다.');
+      setError({ message: '현재 브라우저에서는 위치 기능을 사용할 수 없습니다.' });
       return;
     }
 
     setStatus('loading');
-    setErrorMessage(null);
+    setError(null);
 
     function requestPosition(enableHighAccuracy: boolean) {
       navigator.geolocation.getCurrentPosition(
@@ -50,8 +50,8 @@ export function useCurrentLocation() {
             return;
           }
 
-          setStatus('error');
-          setErrorMessage(getLocationErrorMessage(error));
+          setStatus(error.code === error.PERMISSION_DENIED ? 'denied' : 'error');
+          setError({ message: getLocationErrorMessage(error) });
         },
         { enableHighAccuracy, timeout: 10_000, maximumAge: 0 },
       );
@@ -60,5 +60,5 @@ export function useCurrentLocation() {
     requestPosition(true);
   }
 
-  return { coordinates, status, errorMessage, requestLocation };
+  return { coordinates, status, errorMessage: error?.message ?? null, requestLocation };
 }

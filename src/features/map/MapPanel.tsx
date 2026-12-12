@@ -2,13 +2,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, type RefObject } from 'react';
 import { Hand } from 'lucide-react';
 import { useLocation } from 'react-router';
-import { Button } from '@shared/components/ui/Button';
 import { getRouteTheme } from '@shared/utils/routeTheme';
 import { useSelectedRoute, useSelectionStore } from '@features/selection/selectionStore';
 import { isBusId } from '@features/selection/paths';
 import { useSelectStation } from '@features/selection/useSelectStation';
 import { routeInfoQueryOptions, stationInfoQueryOptions } from '@lib/busQueries';
 import type { BusArrival, BusStation } from '@shared/types/bus';
+import { CurrentLocationButton } from './CurrentLocationButton';
 import { FloatingHint } from './FloatingHint';
 import { RouteOverlayPanel } from './RouteOverlayPanel';
 import { useBusLocations } from './useBusLocations';
@@ -105,7 +105,7 @@ export function MapPanel({
     overviewPoints,
     detailsPanelRef,
   );
-  useCurrentLocationMarker(map, location.coordinates);
+  const isLocationCentered = useCurrentLocationMarker(map, location.coordinates);
   // 정류장 마커는 항상 유지되고, 아래 노선 오버레이(선·차량)만 선택에 따라 얹혔다 사라진다.
   useStationMarkers({
     map,
@@ -123,6 +123,7 @@ export function MapPanel({
 
   const controlError =
     location.errorMessage ?? (nearbyStations.isError ? '근처 정류장을 불러오지 못했습니다.' : null);
+  const showPermissionWarning = location.status === 'denied' && Boolean(location.errorMessage);
   const showHomeHint = showStationHint && map !== null && canShowStations && !controlError;
 
   return (
@@ -151,17 +152,17 @@ export function MapPanel({
       )}
 
       <div className="absolute right-4 bottom-4 z-10 flex max-w-72 flex-col-reverse items-end gap-2">
-        <Button
-          variant="secondary"
-          className="bg-card shadow-md"
-          onClick={location.requestLocation}
-          disabled={location.status === 'loading'}
-        >
-          {location.status === 'loading' ? '위치 확인 중…' : '내 위치에서 찾기'}
-        </Button>
+        <CurrentLocationButton
+          status={location.status}
+          isCentered={isLocationCentered}
+          onRequest={location.requestLocation}
+        />
 
         {controlError && (
-          <p className="rounded-lg bg-card px-3 py-2 text-xs text-danger shadow" role="alert">
+          <p
+            className={`rounded-lg px-3 py-2 text-xs shadow ${showPermissionWarning ? 'bg-warning-muted text-warning-muted-foreground' : 'bg-card text-danger'}`}
+            role="alert"
+          >
             {controlError}
           </p>
         )}
