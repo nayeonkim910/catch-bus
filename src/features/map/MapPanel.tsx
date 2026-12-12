@@ -3,7 +3,7 @@ import { useMemo, type RefObject } from 'react';
 import { Hand } from 'lucide-react';
 import { useLocation } from 'react-router';
 import { getRouteTheme } from '@shared/utils/routeTheme';
-import { useSelectedRoute, useSelectionStore } from '@features/selection/selectionStore';
+import { useSelectionStore } from '@features/selection/selectionStore';
 import { isBusId } from '@features/selection/paths';
 import { useSelectStation } from '@features/selection/useSelectStation';
 import { routeInfoQueryOptions, stationInfoQueryOptions } from '@lib/busQueries';
@@ -11,7 +11,6 @@ import type { BusArrival, BusStation } from '@shared/types/bus';
 import { CurrentLocationButton } from './CurrentLocationButton';
 import { FloatingHint } from './FloatingHint';
 import { MapStatusHint, type MapControlError } from './MapStatusHint';
-import { RouteOverlayPanel } from './RouteOverlayPanel';
 import { useBusLocations } from './useBusLocations';
 import { useBusMarkers } from './useBusMarkers';
 import { useCurrentLocation } from './useCurrentLocation';
@@ -44,14 +43,12 @@ export function MapPanel({
     : undefined;
 
   const selectionSeq = useSelectionStore((state) => state.selectionSeq);
-  const selectedRoute = useSelectedRoute(detailRouteId ? undefined : station?.id);
   const { data: detailRoute } = useQuery({
     ...routeInfoQueryOptions(detailRouteId ?? ''),
     enabled: validDetailRoute,
   });
   const selectStation = useSelectStation();
-  const clearRoute = useSelectionStore((state) => state.clearRoute);
-  const routeId = detailRoute?.id ?? selectedRoute?.routeId ?? null;
+  const routeId = detailRoute?.id ?? null;
   const routeLine = useRouteLine(routeId);
   const routeStations = useRouteStations(routeId);
   const busLocations = useBusLocations(routeId);
@@ -92,9 +89,7 @@ export function MapPanel({
     return new Map(routeStations.data.map((routeStation) => [routeStation.id, routeStation]));
   }, [routeStations.data]);
 
-  const routeTypeCode = detailRoute?.typeCode ?? selectedRoute?.routeTypeCode;
-  const routeAccentColor =
-    routeTypeCode === undefined ? '#2563EB' : getRouteTheme(routeTypeCode).accentColor;
+  const routeAccentColor = getRouteTheme(detailRoute?.typeCode).accentColor;
 
   let overviewPoints = routeLine.data;
   if (!overviewPoints?.length && !routeLine.isPending) {
@@ -119,7 +114,7 @@ export function MapPanel({
     map,
     buses: busLocations.data,
     stationsById,
-    routeName: detailRoute?.name ?? selectedRoute?.routeName ?? '',
+    routeName: detailRoute?.name ?? '',
   });
 
   let controlError: MapControlError | null = null;
@@ -151,18 +146,6 @@ export function MapPanel({
         canShowStations={canShowStations}
         isFetchingStations={nearbyStations.isFetching}
       />
-
-      {selectedRoute && (
-        <div className="pointer-events-none absolute left-4 top-4 z-10 lg:top-auto lg:bottom-4 lg:left-[calc(var(--details-panel)+2rem)]">
-          <RouteOverlayPanel
-            route={selectedRoute}
-            busCount={busLocations.data?.length ?? 0}
-            isLoading={busLocations.isLoading}
-            isError={busLocations.isError}
-            onClear={clearRoute}
-          />
-        </div>
-      )}
 
       <div className="absolute right-4 bottom-4 z-10">
         <CurrentLocationButton
