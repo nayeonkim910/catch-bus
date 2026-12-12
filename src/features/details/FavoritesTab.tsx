@@ -19,7 +19,7 @@ export function FavoritesTab() {
     return (
       <EmptyState
         title="즐겨찾기가 비어있어요"
-        description="자주 타는 정류장과 버스를 저장하면 이 탭에서 빠르게 확인할 수 있습니다."
+        description="자주 타는 정류장과 버스를 저장하면 여기에서 빠르게 확인할 수 있습니다."
       />
     );
   }

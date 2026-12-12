@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, type RefObject } from 'react';
-import { Hand } from 'lucide-react';
+import { useEffect, useMemo, type RefObject } from 'react';
+import { Hand, Star } from 'lucide-react';
 import { useLocation } from 'react-router';
 import { getRouteTheme } from '@shared/utils/routeTheme';
 import { useSelectionStore } from '@features/selection/selectionStore';
@@ -24,6 +24,8 @@ import { useRouteStations } from './useRouteStations';
 
 type MapPanelProps = {
   showStationHint: boolean;
+  showEmptyFavoritesHint: boolean;
+  onDismissFavoriteHint: () => void;
   station: BusStation | null;
   detailRouteId?: string;
   detailsPanelRef: RefObject<HTMLElement | null>;
@@ -31,6 +33,8 @@ type MapPanelProps = {
 
 export function MapPanel({
   showStationHint,
+  showEmptyFavoritesHint,
+  onDismissFavoriteHint,
   station,
   detailRouteId,
   detailsPanelRef,
@@ -71,6 +75,11 @@ export function MapPanel({
     searchCenter,
     canShowStations,
   } = useKakaoMap({ station: selectedStation, selectionSeq });
+  useEffect(() => {
+    if (!map || !showEmptyFavoritesHint) return;
+    kakao.maps.event.addListener(map, 'dragstart', onDismissFavoriteHint);
+    return () => kakao.maps.event.removeListener(map, 'dragstart', onDismissFavoriteHint);
+  }, [map, showEmptyFavoritesHint, onDismissFavoriteHint]);
   const nearbyStations = useNearbyStations(canShowStations ? searchCenter : null);
   const visibleStations = useMemo(() => {
     const stations = canShowStations ? (nearbyStations.data ?? []) : [];
@@ -132,10 +141,17 @@ export function MapPanel({
     <main className="relative h-full min-h-0 min-w-0 overflow-hidden bg-muted" id="panel-map">
       <div ref={containerRef} className="absolute inset-0 z-0" aria-label="버스 정류장 지도" />
 
-      {showHomeHint && (
-        <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex justify-center">
-          <FloatingHint icon={<Hand />}>
-            지도에서 정류장을 선택하거나 상단에서 검색해 보세요
+      {(showHomeHint || showEmptyFavoritesHint) && (
+        <div
+          className={`pointer-events-none absolute inset-x-4 bottom-4 flex justify-center ${mapError && showEmptyFavoritesHint ? 'z-30' : 'z-10'}`}
+        >
+          <FloatingHint
+            icon={showEmptyFavoritesHint ? <Star /> : <Hand />}
+            role={showEmptyFavoritesHint ? 'status' : undefined}
+          >
+            {showEmptyFavoritesHint
+              ? '도착 목록에서 버스 옆 별표를 눌러 즐겨찾기에 추가해 보세요'
+              : '지도에서 정류장을 선택하거나 상단에서 검색해 보세요'}
           </FloatingHint>
         </div>
       )}

@@ -5,12 +5,14 @@ import type { BusStation } from '@shared/types/bus';
 import { FavoritesTab } from './FavoritesTab';
 import { StationTab } from './StationTab';
 
-/**
- * 상세 패널의 순수 콘텐츠(버스 상세/즐겨찾기 탭 + 내용). 담는 그릇과 무관하다.
- * 데스크톱은 좌측 고정 패널(DetailsPanel), 모바일은 바텀시트가 이 콘텐츠를 담는다.
- */
+export type DetailsOutletContext = {
+  isDesktop: boolean;
+  stationQuery: UseQueryResult<BusStation> | null;
+};
+
 export function DetailsContent() {
-  const stationQuery = useOutletContext<UseQueryResult<BusStation> | null>();
+  const { isDesktop, stationQuery } = useOutletContext<DetailsOutletContext>();
+  if (isDesktop) return <StationTab query={stationQuery} />;
 
   return (
     <Tabs defaultValue="station-detail" className="flex min-h-0 flex-1 flex-col">
