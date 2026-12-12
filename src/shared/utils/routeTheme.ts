@@ -50,6 +50,7 @@ function createTheme(label: string, palette: RoutePalette): RouteTheme {
   return { label, ...palette };
 }
 
+const DEFAULT_THEME = createTheme('버스', PALETTES.blue);
 const GENERAL_THEME = createTheme('일반', PALETTES.blue);
 const ROUTE_THEMES: Record<number, RouteTheme> = {
   11: createTheme('직행좌석', PALETTES.red),
@@ -70,6 +71,7 @@ const ROUTE_THEMES: Record<number, RouteTheme> = {
   53: createTheme('공항', PALETTES.cyan),
 };
 
-export function getRouteTheme(routeTypeCode: number) {
-  return ROUTE_THEMES[routeTypeCode] ?? createTheme('버스', PALETTES.blue);
+export function getRouteTheme(routeTypeCode: number | undefined) {
+  if (routeTypeCode === undefined) return DEFAULT_THEME;
+  return ROUTE_THEMES[routeTypeCode] ?? DEFAULT_THEME;
 }
