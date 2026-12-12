@@ -10,6 +10,7 @@ import { routeInfoQueryOptions, stationInfoQueryOptions } from '@lib/busQueries'
 import type { BusArrival, BusStation } from '@shared/types/bus';
 import { CurrentLocationButton } from './CurrentLocationButton';
 import { FloatingHint } from './FloatingHint';
+import { MapStatusHint, type MapControlError } from './MapStatusHint';
 import { RouteOverlayPanel } from './RouteOverlayPanel';
 import { useBusLocations } from './useBusLocations';
 import { useBusMarkers } from './useBusMarkers';
@@ -121,14 +122,20 @@ export function MapPanel({
     routeName: detailRoute?.name ?? selectedRoute?.routeName ?? '',
   });
 
-  const controlError =
-    location.errorMessage ?? (nearbyStations.isError ? '근처 정류장을 불러오지 못했습니다.' : null);
-  const showPermissionWarning = location.status === 'denied' && Boolean(location.errorMessage);
+  let controlError: MapControlError | null = null;
+  if (location.errorMessage) {
+    controlError = {
+      message: location.errorMessage,
+      tone: location.status === 'denied' ? 'warning' : 'danger',
+    };
+  } else if (nearbyStations.isError) {
+    controlError = { message: '근처 정류장을 불러오지 못했습니다.', tone: 'danger' };
+  }
   const showHomeHint = showStationHint && map !== null && canShowStations && !controlError;
 
   return (
     <main className="relative h-full min-h-0 min-w-0 overflow-hidden bg-muted" id="panel-map">
-      <div ref={containerRef} className="h-full w-full" aria-label="버스 정류장 지도" />
+      <div ref={containerRef} className="absolute inset-0 z-0" aria-label="버스 정류장 지도" />
 
       {showHomeHint && (
         <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex justify-center">
@@ -138,7 +145,13 @@ export function MapPanel({
         </div>
       )}
 
-      {/* 데스크톱은 상단 중앙을 검색바가 쓰므로, 노선 오버레이를 좌측 패널 너머 지도 하단으로 뺀다. */}
+      <MapStatusHint
+        hasMapError={Boolean(mapError)}
+        controlError={controlError}
+        canShowStations={canShowStations}
+        isFetchingStations={nearbyStations.isFetching}
+      />
+
       {selectedRoute && (
         <div className="pointer-events-none absolute left-4 top-4 z-10 lg:top-auto lg:bottom-4 lg:left-[calc(var(--details-panel)+2rem)]">
           <RouteOverlayPanel
@@ -151,39 +164,12 @@ export function MapPanel({
         </div>
       )}
 
-      <div className="absolute right-4 bottom-4 z-10 flex max-w-72 flex-col-reverse items-end gap-2">
+      <div className="absolute right-4 bottom-4 z-10">
         <CurrentLocationButton
           status={location.status}
           isCentered={isLocationCentered}
           onRequest={location.requestLocation}
         />
-
-        {controlError && (
-          <p
-            className={`rounded-lg px-3 py-2 text-xs shadow ${showPermissionWarning ? 'bg-warning-muted text-warning-muted-foreground' : 'bg-card text-danger'}`}
-            role="alert"
-          >
-            {controlError}
-          </p>
-        )}
-
-        {nearbyStations.isFetching && (
-          <p
-            className="rounded-lg bg-card px-3 py-2 text-xs text-muted-foreground shadow"
-            role="status"
-          >
-            근처 정류장을 찾고 있습니다.
-          </p>
-        )}
-
-        {!canShowStations && (
-          <p
-            className="rounded-lg bg-card px-3 py-2 text-xs text-muted-foreground shadow"
-            role="status"
-          >
-            지도를 확대하면 정류장이 표시됩니다.
-          </p>
-        )}
       </div>
 
       {mapError && (
