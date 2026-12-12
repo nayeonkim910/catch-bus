@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, type RefObject } from 'react';
+import { Hand } from 'lucide-react';
 import { useLocation } from 'react-router';
 import { Button } from '@shared/components/ui/Button';
 import { getRouteTheme } from '@shared/utils/routeTheme';
@@ -8,6 +9,7 @@ import { isBusId } from '@features/selection/paths';
 import { useSelectStation } from '@features/selection/useSelectStation';
 import { routeInfoQueryOptions, stationInfoQueryOptions } from '@lib/busQueries';
 import type { BusArrival, BusStation } from '@shared/types/bus';
+import { FloatingHint } from './FloatingHint';
 import { RouteOverlayPanel } from './RouteOverlayPanel';
 import { useBusLocations } from './useBusLocations';
 import { useBusMarkers } from './useBusMarkers';
@@ -21,12 +23,18 @@ import { useRoutePolyline } from './useRoutePolyline';
 import { useRouteStations } from './useRouteStations';
 
 type MapPanelProps = {
+  showStationHint: boolean;
   station: BusStation | null;
   detailRouteId?: string;
   detailsPanelRef: RefObject<HTMLElement | null>;
 };
 
-export function MapPanel({ station, detailRouteId, detailsPanelRef }: MapPanelProps) {
+export function MapPanel({
+  showStationHint,
+  station,
+  detailRouteId,
+  detailsPanelRef,
+}: MapPanelProps) {
   const { state } = useLocation();
   const queryClient = useQueryClient();
   const validDetailRoute = isBusId(detailRouteId);
@@ -113,11 +121,21 @@ export function MapPanel({ station, detailRouteId, detailsPanelRef }: MapPanelPr
     routeName: detailRoute?.name ?? selectedRoute?.routeName ?? '',
   });
 
-  const nearbyError = nearbyStations.isError ? '근처 정류장을 불러오지 못했습니다.' : null;
+  const controlError =
+    location.errorMessage ?? (nearbyStations.isError ? '근처 정류장을 불러오지 못했습니다.' : null);
+  const showHomeHint = showStationHint && map !== null && canShowStations && !controlError;
 
   return (
     <main className="relative h-full min-h-0 min-w-0 overflow-hidden bg-muted" id="panel-map">
       <div ref={containerRef} className="h-full w-full" aria-label="버스 정류장 지도" />
+
+      {showHomeHint && (
+        <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex justify-center">
+          <FloatingHint icon={<Hand />}>
+            지도에서 정류장을 선택하거나 상단에서 검색해 보세요
+          </FloatingHint>
+        </div>
+      )}
 
       {/* 데스크톱은 상단 중앙을 검색바가 쓰므로, 노선 오버레이를 좌측 패널 너머 지도 하단으로 뺀다. */}
       {selectedRoute && (
@@ -142,9 +160,9 @@ export function MapPanel({ station, detailRouteId, detailsPanelRef }: MapPanelPr
           {location.status === 'loading' ? '위치 확인 중…' : '내 위치에서 찾기'}
         </Button>
 
-        {(location.errorMessage || nearbyError) && (
+        {controlError && (
           <p className="rounded-lg bg-card px-3 py-2 text-xs text-danger shadow" role="alert">
-            {location.errorMessage ?? nearbyError}
+            {controlError}
           </p>
         )}
 

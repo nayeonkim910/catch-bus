@@ -2,9 +2,8 @@ import { useCallback, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { searchRoutesQueryOptions, searchStationsQueryOptions } from '@lib/busQueries';
 
-export function useBusSearch() {
+export function useBusSearch(submittedQuery: string, setSubmittedQuery: (value: string) => void) {
   const [query, setQueryText] = useState('');
-  const [submittedQuery, setSubmittedQuery] = useState('');
   const isOpen = submittedQuery.length > 0;
   const routeKeyword = submittedQuery
     .replace(/(\d[A-Z]?)\s*(?:번\s*(?:버스)?|버스)$/iu, '$1')
@@ -20,7 +19,7 @@ export function useBusSearch() {
     setSubmittedQuery('');
   }
 
-  const reset = useCallback(() => setSubmittedQuery(''), []);
+  const reset = useCallback(() => setSubmittedQuery(''), [setSubmittedQuery]);
 
   function submitSearch() {
     const next = query.trim();
