@@ -1,7 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { BusStation } from '@shared/types/bus';
 import { createBusStopMarker } from './busStopMarker';
 import type { Coordinates } from './useCurrentLocation';
+
+// 줌 전환 후 지도 중심과 마커의 픽셀 좌표에 남는 반올림 오차를 허용한다.
+const CENTER_TOLERANCE_PX = 2;
 
 type StationMarker = {
   overlay: kakao.maps.CustomOverlay;
@@ -13,6 +16,8 @@ export function useCurrentLocationMarker(
   map: kakao.maps.Map | null,
   coordinates: Coordinates | null,
 ) {
+  const [isCentered, setIsCentered] = useState(false);
+
   useEffect(() => {
     if (!map || !coordinates) return;
 
@@ -30,11 +35,28 @@ export function useCurrentLocationMarker(
     });
 
     overlay.setMap(map);
-    map.setCenter(position);
     map.setLevel(4);
+    map.setCenter(position);
 
-    return () => overlay.setMap(null);
+    const syncCenter = () => {
+      const projection = map.getProjection();
+      const center = projection.pointFromCoords(map.getCenter());
+      const marker = projection.pointFromCoords(position);
+      setIsCentered(
+        Math.abs(center.x - marker.x) <= CENTER_TOLERANCE_PX &&
+          Math.abs(center.y - marker.y) <= CENTER_TOLERANCE_PX,
+      );
+    };
+
+    syncCenter();
+    kakao.maps.event.addListener(map, 'center_changed', syncCenter);
+    return () => {
+      kakao.maps.event.removeListener(map, 'center_changed', syncCenter);
+      overlay.setMap(null);
+    };
   }, [coordinates, map]);
+
+  return Boolean(map && coordinates && isCentered);
 }
 
 type UseStationMarkersParams = {

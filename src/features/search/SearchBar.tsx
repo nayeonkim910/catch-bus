@@ -31,7 +31,7 @@ export function SearchBar({
 
   return (
     <form
-      className="group/search [--primary:var(--search-action)] [--primary-foreground:var(--search-action-foreground)] [--primary-hover:var(--search-action-hover)] [--ring:var(--search-ring)] flex items-center gap-1.5 rounded-search-bar border border-search-border bg-search-surface p-1.5 text-search-foreground shadow-search-bar transition-[border-color,box-shadow] duration-[120ms] ease-out focus-within:border-2 focus-within:border-search-border-selected focus-within:p-1.25 focus-within:shadow-search-focus focus-within:ring-2 focus-within:ring-search-halo"
+      className="group/search flex items-center gap-1.5 rounded-search-bar border border-search-border bg-search-surface p-1.5 text-search-foreground shadow-floating transition-[border-color,box-shadow] duration-[120ms] ease-out focus-within:border-2 focus-within:border-border-selected focus-within:p-1.25 focus-within:shadow-search-focus focus-within:ring-2 focus-within:ring-search-halo"
       onSubmit={handleSubmit}
       role="search"
     >
@@ -46,7 +46,7 @@ export function SearchBar({
         </Link>
       </Tooltip>
       <input
-        className="min-w-0 flex-1 text-[13px] leading-[19px] font-medium caret-search-action outline-none placeholder:text-search-muted-foreground [&::-webkit-search-cancel-button]:appearance-none"
+        className="min-w-0 flex-1 text-[13px] leading-[19px] font-medium caret-primary outline-none placeholder:text-search-muted-foreground [&::-webkit-search-cancel-button]:appearance-none"
         ref={inputRef}
         aria-label="정류장명 또는 버스번호"
         aria-controls={resultsId}
@@ -84,7 +84,7 @@ export function SearchBar({
           type="submit"
           aria-label="검색"
           disabled={isLoading || !query.trim()}
-          className="enabled:active:bg-search-action-pressed enabled:hover:ring-2 enabled:hover:ring-brand-accent/50"
+          className="enabled:hover:bg-search-action-hover enabled:active:bg-search-action-pressed enabled:hover:ring-2 enabled:hover:ring-brand-accent/50"
         >
           <Search size={18} aria-hidden />
         </Button>
