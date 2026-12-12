@@ -206,6 +206,8 @@
   --danger-foreground: #ffffff;
   --danger-muted: var(--red-50);
   --danger-hover: var(--red-700);
+  --favorite-active: color-mix(in srgb, var(--amber-500) 70%, var(--amber-600));
+  --favorite-badge-surface: color-mix(in srgb, var(--accent) 88%, var(--primary));
   --warning: var(--amber-500);
   --warning-foreground: var(--gray-950);
   --warning-muted: var(--amber-50);
@@ -290,6 +292,8 @@
   --danger-foreground: var(--gray-950);
   --danger-muted: var(--red-950);
   --danger-hover: var(--red-300);
+  --favorite-active: var(--amber-300);
+  --favorite-badge-surface: color-mix(in srgb, var(--accent) 88%, var(--primary));
   --warning: var(--amber-400);
   --warning-foreground: var(--gray-950);
   --warning-muted: var(--amber-950);
@@ -362,6 +366,8 @@
   --color-danger-foreground: var(--danger-foreground);
   --color-danger-muted: var(--danger-muted);
   --color-danger-hover: var(--danger-hover);
+  --color-favorite-active: var(--favorite-active);
+  --color-favorite-badge-surface: var(--favorite-badge-surface);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-warning-muted: var(--warning-muted);
