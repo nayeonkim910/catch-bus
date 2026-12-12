@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { routePath } from '@features/selection/paths';
 import { useSelectStation } from '@features/selection/useSelectStation';
@@ -7,15 +7,19 @@ import { SearchBar } from './SearchBar';
 import { SearchResultList } from './SearchResultList';
 import { useBusSearch } from './useBusSearch';
 
-const RESULTS_ID = 'bus-search-results';
+type SearchPanelProps = {
+  submittedQuery: string;
+  onSubmittedQueryChange: (value: string) => void;
+};
 
-export function SearchPanel() {
+export function SearchPanel({ submittedQuery, onSubmittedQueryChange }: SearchPanelProps) {
+  const { query, setQuery, submitSearch, reset, isOpen, isLoading, isError, stations, routes } =
+    useBusSearch(submittedQuery, onSubmittedQueryChange);
+  const resultsId = useId();
   const location = useLocation();
   const navigate = useNavigate();
   const selectStation = useSelectStation();
   const containerRef = useRef<HTMLDivElement>(null);
-  const { query, setQuery, submitSearch, reset, isOpen, isLoading, isError, stations, routes } =
-    useBusSearch();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -43,7 +47,7 @@ export function SearchPanel() {
       <SearchBar
         query={query}
         isLoading={isLoading}
-        resultsId={isOpen ? RESULTS_ID : undefined}
+        resultsId={isOpen ? resultsId : undefined}
         onQueryChange={setQuery}
         onSubmit={submitSearch}
         onDismiss={reset}
@@ -51,7 +55,7 @@ export function SearchPanel() {
 
       {isOpen && (
         <SearchResultList
-          id={RESULTS_ID}
+          id={resultsId}
           routes={routes}
           stations={stations}
           isLoading={isLoading}

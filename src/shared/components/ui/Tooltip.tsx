@@ -23,7 +23,7 @@ export function Tooltip({
           align={align}
           sideOffset={8}
           collisionPadding={12}
-          className="z-35 inline-flex max-w-60 items-center gap-1 rounded-sm inset-ring inset-ring-tooltip-border bg-tooltip-surface px-2.5 py-1.5 text-[11px] leading-none font-semibold text-brand-chrome-foreground shadow-tooltip"
+          className="z-35 inline-flex max-w-60 items-center gap-1 rounded-sm inset-ring inset-ring-guidance-border bg-guidance-surface px-2.5 py-1.5 text-[11px] leading-none font-semibold text-brand-chrome-foreground shadow-tooltip"
         >
           {content}
           {shortcut && <kbd className="text-[10px] text-brand-accent">{shortcut}</kbd>}

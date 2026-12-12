@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 
 /**
- * 상세 패널의 데스크톱 컨테이너. 좌측 고정 패널로 상시 노출한다.
+ * 상세 패널의 데스크톱 컨테이너. 정류장·노선 상세를 좌측 고정 패널에 표시한다.
  * 모바일은 DetailsSheet가 같은 콘텐츠를 시트로 담는다.
  */
 export function DetailsPanel({ children, ref }: { children: ReactNode; ref?: Ref<HTMLElement> }) {

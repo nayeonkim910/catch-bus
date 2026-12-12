@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { searchBusRoutes, searchStations } from '@lib/busApi';
@@ -39,11 +39,17 @@ function deferred<T>() {
 // 테스트마다 캐시가 새어나가지 않도록 QueryClient를 매번 새로 만든다.
 function renderSearchHook() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return renderHook(() => useBusSearch(), {
-    wrapper: ({ children }: { children: ReactNode }) => (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    ),
-  });
+  return renderHook(
+    function useTestSearch() {
+      const [submittedQuery, setSubmittedQuery] = useState('');
+      return useBusSearch(submittedQuery, setSubmittedQuery);
+    },
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    },
+  );
 }
 
 beforeEach(() => {

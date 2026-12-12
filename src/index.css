@@ -184,8 +184,8 @@
   --search-halo: color-mix(in srgb, var(--brand-accent) 35%, transparent);
   --search-clear-hover: var(--accent);
   --brand-chrome-border: transparent;
-  --tooltip-surface: var(--brand-chrome);
-  --tooltip-border: transparent;
+  --guidance-surface: var(--brand-chrome);
+  --guidance-border: transparent;
 
   --background: var(--gray-50);
   --foreground: var(--gray-900);
@@ -269,8 +269,8 @@
   --search-halo: color-mix(in srgb, var(--sky-300) 30%, transparent);
   --search-clear-hover: var(--neutral-800);
   --brand-chrome-border: var(--search-border);
-  --tooltip-surface: var(--neutral-800);
-  --tooltip-border: var(--neutral-600);
+  --guidance-surface: var(--neutral-800);
+  --guidance-border: var(--neutral-600);
 
   --background: var(--gray-950);
   --foreground: var(--gray-50);
@@ -328,8 +328,8 @@
   --color-search-halo: var(--search-halo);
   --color-search-clear-hover: var(--search-clear-hover);
   --color-brand-chrome-border: var(--brand-chrome-border);
-  --color-tooltip-surface: var(--tooltip-surface);
-  --color-tooltip-border: var(--tooltip-border);
+  --color-guidance-surface: var(--guidance-surface);
+  --color-guidance-border: var(--guidance-border);
   --color-search-action: var(--search-action);
   --color-search-action-pressed: var(--search-action-pressed);
   --color-brand-chrome-foreground: var(--brand-chrome-foreground);

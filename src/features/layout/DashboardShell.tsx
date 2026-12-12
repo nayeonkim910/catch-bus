@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Navigate, Outlet, useParams } from 'react-router';
 import { isNotFound } from '@lib/busApi';
 import { stationInfoQueryOptions } from '@lib/busQueries';
@@ -10,11 +10,14 @@ import { useSelectionStore } from '@features/selection/selectionStore';
 import { DetailsPanel } from '@features/details/DetailsPanel';
 import { DetailsSheet } from '@features/details/DetailsSheet';
 import { MapPanel } from '@features/map/MapPanel';
+import { SearchPanel } from '@features/search/SearchPanel';
 import { AppHeader } from './AppHeader';
 
 export function DashboardShell() {
   // 데스크톱은 좌측 고정 패널, 모바일은 바텀시트. 동작이 달라 컨테이너를 갈라 렌더한다.
   const isDesktop = useMediaQuery(desktopMediaQuery());
+  const [submittedQuery, setSubmittedQuery] = useState('');
+  const isSearchOpen = submittedQuery.length > 0;
   const detailsPanelRef = useRef<HTMLElement>(null);
 
   const { stationId, routeId } = useParams();
@@ -34,17 +37,19 @@ export function DashboardShell() {
 
   return (
     <div className="relative h-dvh overflow-hidden bg-background [--header-h:4rem] lg:[--details-panel:clamp(320px,26vw,400px)]">
-      <AppHeader />
+      <AppHeader>
+        <SearchPanel submittedQuery={submittedQuery} onSubmittedQueryChange={setSubmittedQuery} />
+      </AppHeader>
       {/* AppHeader는 양쪽에 렌더되지만 흐름상 높이(--header-h)를 차지하는 건 모바일뿐이라 모바일만 빼준다. 데스크톱 헤더는 높이 0 오버레이. */}
       <div className="relative h-[calc(100dvh-var(--header-h))] lg:h-dvh">
         <MapPanel
+          showStationHint={isDesktop && !panelKey && !isSearchOpen}
           station={stationQuery.data ?? null}
           detailRouteId={routeId}
           detailsPanelRef={detailsPanelRef}
         />
-        {isDesktop ? (
-          <DetailsPanel ref={detailsPanelRef}>{panelContent}</DetailsPanel>
-        ) : (
+        {isDesktop && panelKey && <DetailsPanel ref={detailsPanelRef}>{panelContent}</DetailsPanel>}
+        {!isDesktop && (
           <DetailsSheet
             key={panelKey}
             startOpen={Boolean(stationId || routeId)}
