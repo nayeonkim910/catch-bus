@@ -138,7 +138,7 @@ export function MapPanel({
   const showHomeHint = showStationHint && map !== null && canShowStations && !controlError;
 
   return (
-    <main className="relative h-full min-h-0 min-w-0 overflow-hidden bg-muted" id="panel-map">
+    <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-muted" id="panel-map">
       <div ref={containerRef} className="absolute inset-0 z-0" aria-label="버스 정류장 지도" />
 
       {(showHomeHint || showEmptyFavoritesHint) && (
@@ -163,7 +163,7 @@ export function MapPanel({
         isFetchingStations={nearbyStations.isFetching}
       />
 
-      <div className="absolute right-4 bottom-4 z-10">
+      <div className={`absolute right-4 z-10 ${detailRouteId ? 'bottom-4' : 'bottom-3 lg:bottom-4'}`}>
         <CurrentLocationButton
           status={location.status}
           isCentered={isLocationCentered}

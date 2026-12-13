@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Provider as TooltipProvider } from '@radix-ui/react-tooltip';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import App from '../../App';
@@ -11,6 +11,13 @@ import { stationPath } from '@features/selection/paths';
 import type { BusStation } from '@shared/types/bus';
 
 import { useSelectionStore } from '@features/selection/selectionStore';
+vi.mock(import('@lib/busApi'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  getStationArrivals: async (stationId) => {
+    const arrival = makeArrival({ stationId });
+    return { data: { arrivals: [arrival] }, meta: { updatedAt: arrival.updatedAt } };
+  },
+}));
 vi.mock('@features/map/useKakaoMap', () => ({
   useKakaoMap: () => ({ map: null, searchCenter: null, canShowStations: true }),
 }));
@@ -103,7 +110,8 @@ it('모바일 폭을 거쳐 돌아오면 즐겨찾기 목록이 다시 열리지
     });
   }
   resize(false);
-  expect(screen.queryByRole('button', { name: /즐겨찾기 1/ })).toBeNull();
+  expect(screen.queryByRole('complementary')).toBeNull();
+  expect(screen.getByRole('button', { name: /즐겨찾기 1/ })).toBeVisible();
   resize(true);
   expect(screen.getByRole('button', { name: /즐겨찾기 1/ })).toHaveAttribute(
     'aria-expanded',
@@ -128,13 +136,55 @@ it('같은 정류장을 다시 선택하면 열린 즐겨찾기 목록에서 도
   );
 });
 
-it('모바일 정류장 시트에서 즐겨찾기 탭으로 전환할 수 있다', async () => {
+it('모바일에서 즐겨찾기를 보다가 시트를 접고 같은 정류장을 다시 선택하면 그 정류장 탭이 열린다', async () => {
   viewport.matches = false;
   const station = makeStation({ id: '123' });
+  useSelectionStore.getState().selectStation(station);
   const user = openDashboard(station);
-  expect(screen.getByRole('heading', { name: station.name })).toBeVisible();
-  screen.getByRole('tab', { name: '버스 상세' }).focus();
+  screen.getByRole('tab', { name: '정류장' }).focus();
   await user.keyboard('{ArrowRight}');
-  expect(screen.getByRole('tab', { name: '즐겨찾기' })).toHaveAttribute('aria-selected', 'true');
-  expect(screen.getByText('즐겨찾기가 비어있어요')).toBeVisible();
+  expect(screen.getByRole('tab', { name: /즐겨찾기/, selected: true })).toBeVisible();
+  await user.keyboard('{Escape}');
+  expect(await screen.findByRole('button', { name: '정류장' })).toBeVisible();
+
+  act(() => useSelectionStore.getState().selectStation(station));
+  expect(screen.getByRole('tab', { name: '정류장', selected: true })).toBeVisible();
+  expect(screen.getByRole('heading', { name: station.name })).toBeVisible();
+});
+
+it('모바일에서 정류장 URL로 직접 진입하면 정류장 탭과 해당 정류장 이름이 보인다', () => {
+  viewport.matches = false;
+  const station = makeStation({ id: '123' });
+  openDashboard(station);
+  expect(screen.getByRole('tab', { name: '정류장', selected: true })).toBeVisible();
+  expect(screen.getByRole('heading', { name: station.name })).toBeVisible();
+});
+
+it('모바일 즐겨찾기를 키보드로 열면 바로 탭을 전환하고 닫은 뒤 같은 버튼으로 다시 연다', async () => {
+  viewport.matches = false;
+  const user = openDashboard();
+  const trigger = screen.getByRole('button', { name: /즐겨찾기 0/ });
+  trigger.focus();
+  await user.keyboard('{Enter}');
+  expect(screen.getByRole('tab', { name: /즐겨찾기/ })).toHaveFocus();
+  await user.keyboard('{ArrowLeft}');
+  expect(screen.getByRole('tab', { name: '정류장' })).toHaveAttribute('aria-selected', 'true');
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(trigger).toHaveFocus());
+  await user.keyboard('{Enter}');
+  expect(screen.getByRole('tab', { name: /즐겨찾기/, selected: true })).toBeVisible();
+});
+
+it.each([0, 1])('모바일 홈에서 즐겨찾기 %i건을 누르면 해당 목록을 바로 연다', async (count) => {
+  viewport.matches = false;
+  const arrival = makeArrival();
+  if (count) useFavoritesStore.getState().add(makeStation(), arrival);
+  const user = openDashboard();
+  await user.click(screen.getByRole('button', { name: new RegExp('즐겨찾기 ' + count) }));
+  expect(screen.getByRole('tab', { name: /즐겨찾기/ })).toHaveAttribute('aria-selected', 'true');
+  if (count) {
+    expect(screen.getByRole('link', { name: `${arrival.routeName}번 노선 상세` })).toBeVisible();
+  } else {
+    expect(screen.getByText('즐겨찾기가 비어있어요')).toBeVisible();
+  }
 });

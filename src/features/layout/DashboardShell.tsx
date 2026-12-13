@@ -47,13 +47,12 @@ export function DashboardShell() {
   const panelKey = routeId ? `route:${routeId}` : stationId;
   const showDetailsPanel = isDesktop && (Boolean(panelKey) || isPanelOpen);
   const outletContext: DetailsOutletContext = {
-    isDesktop,
     stationQuery: stationId ? stationQuery : null,
   };
   const panelContent = <Outlet context={outletContext} />;
 
   return (
-    <div className="relative h-dvh overflow-hidden bg-background [--header-h:4rem] lg:[--details-panel:clamp(320px,26vw,400px)]">
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-background [--header-h:4rem] lg:[--details-panel:clamp(320px,26vw,400px)]">
       <AppHeader>
         <SearchPanel
           submittedQuery={submittedQuery}
@@ -77,8 +76,7 @@ export function DashboardShell() {
           />
         )}
       </AppHeader>
-      {/* AppHeader는 양쪽에 렌더되지만 흐름상 높이(--header-h)를 차지하는 건 모바일뿐이라 모바일만 빼준다. 데스크톱 헤더는 높이 0 오버레이. */}
-      <div className="relative h-[calc(100dvh-var(--header-h))] lg:h-dvh">
+      <div className="relative flex min-h-0 flex-1 flex-col">
         <MapPanel
           showStationHint={isDesktop && !showDetailsPanel && !isSearchOpen && !showEmptyHint}
           showEmptyFavoritesHint={showEmptyHint}
@@ -105,6 +103,7 @@ export function DashboardShell() {
         {!isDesktop && (
           <DetailsSheet
             key={panelKey}
+            favoriteCount={count}
             startOpen={Boolean(stationId || routeId)}
             isRoute={Boolean(routeId)}
             title={routeId ? '노선 상세' : '정류장 상세'}

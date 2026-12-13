@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 /*
   Catch Bus는 실제 화면에서 반복되는 디자인 결정을 기준으로 Urban Harbor 디자인 시스템을 점진적으로 도입한다.
   폰트·반경·그림자는 @theme에서 관리한다. 색상은 다음 순서로 연결한다.
