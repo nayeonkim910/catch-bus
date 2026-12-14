@@ -142,9 +142,7 @@ export function MapPanel({
       <div ref={containerRef} className="absolute inset-0 z-0" aria-label="버스 정류장 지도" />
 
       {(showHomeHint || showEmptyFavoritesHint) && (
-        <div
-          className={`pointer-events-none absolute inset-x-4 bottom-4 flex justify-center ${mapError && showEmptyFavoritesHint ? 'z-30' : 'z-10'}`}
-        >
+        <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex justify-center">
           <FloatingHint
             icon={showEmptyFavoritesHint ? <Star /> : <Hand />}
             role={showEmptyFavoritesHint ? 'status' : undefined}
@@ -157,28 +155,25 @@ export function MapPanel({
       )}
 
       <MapStatusHint
-        hasMapError={Boolean(mapError)}
+        mapError={mapError}
         controlError={controlError}
         canShowStations={canShowStations}
         isFetchingStations={nearbyStations.isFetching}
       />
 
-      <div className={`absolute right-4 z-10 ${detailRouteId ? 'bottom-4' : 'bottom-3 lg:bottom-4'}`}>
-        <CurrentLocationButton
-          status={location.status}
-          isCentered={isLocationCentered}
-          onRequest={location.requestLocation}
-        />
-      </div>
-
-      {mapError && (
+      {!mapError && (
         <div
-          className="absolute inset-0 z-20 flex items-center justify-center bg-muted px-6 text-center text-sm text-muted-foreground"
-          role="alert"
+          className={`absolute right-4 z-10 ${detailRouteId ? 'bottom-4' : 'bottom-3 lg:bottom-4'}`}
         >
-          {mapError}
+          <CurrentLocationButton
+            status={location.status}
+            isCentered={isLocationCentered}
+            onRequest={location.requestLocation}
+          />
         </div>
       )}
+
+      {mapError && <div aria-hidden className="absolute inset-0 z-0 bg-muted" />}
     </main>
   );
 }
