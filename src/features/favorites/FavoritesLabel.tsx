@@ -1,7 +1,13 @@
 import { Star } from 'lucide-react';
 import { cn } from '@shared/utils/cn';
 
-export function FavoritesLabel({ count, inverted = false }: { count: number; inverted?: boolean }) {
+export function FavoritesLabel({
+  count,
+  appearance = 'default',
+}: {
+  count: number;
+  appearance?: 'default' | 'selected' | 'onPrimary';
+}) {
   const hasFavorites = count > 0;
 
   return (
@@ -12,18 +18,20 @@ export function FavoritesLabel({ count, inverted = false }: { count: number; inv
         fill={hasFavorites ? 'currentColor' : 'none'}
         className={cn(
           'shrink-0',
-          !inverted && (hasFavorites ? 'text-favorite-active' : 'text-muted-foreground'),
+          appearance === 'default' &&
+            (hasFavorites ? 'text-favorite-active' : 'text-muted-foreground'),
         )}
       />
       즐겨찾기
       <span
         className={cn(
           'inline-flex h-5 min-w-[22px] items-center justify-center rounded-full px-0.75 text-[11px] tabular-nums',
-          inverted
-            ? 'bg-primary-foreground text-primary'
-            : hasFavorites
+          appearance === 'selected' && 'bg-primary text-primary-foreground',
+          appearance === 'onPrimary' && 'bg-primary-foreground text-primary',
+          appearance === 'default' &&
+            (hasFavorites
               ? 'bg-favorite-badge-surface text-primary'
-              : 'bg-muted text-muted-foreground',
+              : 'bg-muted text-muted-foreground'),
         )}
       >
         {count}

@@ -76,7 +76,7 @@ export function DashboardShell() {
           />
         )}
       </AppHeader>
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 flex-1 flex-col [--sheet-peek:calc(88px+env(safe-area-inset-bottom))]">
         <MapPanel
           showStationHint={isDesktop && !showDetailsPanel && !isSearchOpen && !showEmptyHint}
           showEmptyFavoritesHint={showEmptyHint}
@@ -104,9 +104,7 @@ export function DashboardShell() {
           <DetailsSheet
             key={panelKey}
             favoriteCount={count}
-            startOpen={Boolean(stationId || routeId)}
-            isRoute={Boolean(routeId)}
-            title={routeId ? '노선 상세' : '정류장 상세'}
+            contentType={routeId ? 'route' : stationId ? 'station' : 'home'}
           >
             {panelContent}
           </DetailsSheet>

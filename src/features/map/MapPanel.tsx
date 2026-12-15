@@ -138,42 +138,48 @@ export function MapPanel({
   const showHomeHint = showStationHint && map !== null && canShowStations && !controlError;
 
   return (
-    <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-muted" id="panel-map">
-      <div ref={containerRef} className="absolute inset-0 z-0" aria-label="버스 정류장 지도" />
-
-      {(showHomeHint || showEmptyFavoritesHint) && (
-        <div className="pointer-events-none absolute inset-x-4 bottom-4 z-10 flex justify-center">
-          <FloatingHint
-            icon={showEmptyFavoritesHint ? <Star /> : <Hand />}
-            role={showEmptyFavoritesHint ? 'status' : undefined}
-          >
-            {showEmptyFavoritesHint
-              ? '도착 목록에서 버스 옆 별표를 눌러 즐겨찾기에 추가해 보세요'
-              : '지도에서 정류장을 선택하거나 상단에서 검색해 보세요'}
-          </FloatingHint>
-        </div>
-      )}
-
-      <MapStatusHint
-        mapError={mapError}
-        controlError={controlError}
-        canShowStations={canShowStations}
-        isFetchingStations={nearbyStations.isFetching}
+    <main className="flex min-h-0 min-w-0 flex-1 flex-col" id="panel-map">
+      <div
+        ref={containerRef}
+        className="absolute inset-x-0 top-0 bottom-(--sheet-peek) z-0 bg-muted lg:bottom-0"
+        aria-label="버스 정류장 지도"
       />
 
-      {!mapError && (
-        <div
-          className={`absolute right-4 z-10 ${detailRouteId ? 'bottom-4' : 'bottom-3 lg:bottom-4'}`}
-        >
-          <CurrentLocationButton
-            status={location.status}
-            isCentered={isLocationCentered}
-            onRequest={location.requestLocation}
-          />
-        </div>
+      {mapError && (
+        <div aria-hidden className="absolute inset-x-0 top-0 bottom-(--sheet-peek) z-0 bg-muted lg:bottom-0" />
       )}
 
-      {mapError && <div aria-hidden className="absolute inset-0 z-0 bg-muted" />}
+      <div className="pointer-events-none relative min-h-0 flex-1">
+        {(showHomeHint || showEmptyFavoritesHint) && (
+          <div className="absolute inset-x-4 bottom-4 z-10 flex justify-center">
+            <FloatingHint
+              icon={showEmptyFavoritesHint ? <Star /> : <Hand />}
+              role={showEmptyFavoritesHint ? 'status' : undefined}
+            >
+              {showEmptyFavoritesHint
+                ? '도착 목록에서 버스 옆 별표를 눌러 즐겨찾기에 추가해 보세요'
+                : '지도에서 정류장을 선택하거나 상단에서 검색해 보세요'}
+            </FloatingHint>
+          </div>
+        )}
+
+        <MapStatusHint
+          mapError={mapError}
+          controlError={controlError}
+          canShowStations={canShowStations}
+          isFetchingStations={nearbyStations.isFetching}
+        />
+
+        {!mapError && (
+          <div className="pointer-events-auto absolute right-4 bottom-3 z-10 lg:bottom-4">
+            <CurrentLocationButton
+              status={location.status}
+              isCentered={isLocationCentered}
+              onRequest={location.requestLocation}
+            />
+          </div>
+        )}
+      </div>
     </main>
   );
 }

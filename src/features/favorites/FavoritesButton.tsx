@@ -27,7 +27,7 @@ export function FavoritesButton({ count, expanded, onClick, ref }: FavoritesButt
       aria-expanded={expanded}
       onClick={onClick}
     >
-      <FavoritesLabel count={count} inverted={expanded} />
+      <FavoritesLabel count={count} appearance={expanded ? 'onPrimary' : 'default'} />
     </Button>
   );
 }
