@@ -11,7 +11,7 @@ import { DetailsPanel } from '@features/details/DetailsPanel';
 import { DetailsSheet } from '@features/details/DetailsSheet';
 import { MapPanel } from '@features/map/MapPanel';
 import { SearchPanel } from '@features/search/SearchPanel';
-import { FavoritesButton } from '@features/favorites/FavoritesButton';
+import { FavoritesPanelButton } from '@features/favorites/FavoritesPanelButton';
 import { useDashboardFavorites } from '@features/favorites/useDashboardFavorites';
 import { FavoritesPanelContent } from '@features/details/FavoritesPanelContent';
 import type { DetailsOutletContext } from '@features/details/DetailsContent';
@@ -65,7 +65,7 @@ export function DashboardShell() {
           }}
         />
         {isDesktop && (
-          <FavoritesButton
+          <FavoritesPanelButton
             ref={triggerRef}
             count={count}
             expanded={isPanelOpen}
