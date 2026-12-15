@@ -3,6 +3,7 @@ import { Provider as TooltipProvider } from '@radix-ui/react-tooltip';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
+import { useStationMarkers } from '@features/map/useMapMarkers';
 import App from '../../App';
 import { useFavoritesStore } from '@features/favorites/favoritesStore';
 import { makeArrival, makeStation } from '@test/fixtures';
@@ -21,6 +22,17 @@ vi.mock(import('@lib/busApi'), async (importOriginal) => ({
 vi.mock('@features/map/useKakaoMap', () => ({
   useKakaoMap: () => ({ map: null, searchCenter: null, canShowStations: true }),
 }));
+
+vi.mock(import('@features/map/useMapMarkers'), async (original) => ({
+  ...(await original()),
+  useStationMarkers: vi.fn(),
+}));
+
+function clickMarker(station: BusStation) {
+  const markers = vi.mocked(useStationMarkers).mock.lastCall;
+  if (!markers) throw new Error('지도 마커가 준비되지 않았습니다');
+  act(() => markers[0].onStationSelect(station));
+}
 
 function openDashboard(station?: BusStation) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -120,7 +132,7 @@ it('모바일 폭을 거쳐 돌아오면 즐겨찾기 목록이 다시 열리지
   expect(screen.queryByRole('complementary')).toBeNull();
 });
 
-it('같은 정류장을 다시 선택하면 열린 즐겨찾기 목록에서 도착 정보로 돌아간다', async () => {
+it('같은 정류장 마커를 다시 누르면 데스크톱 즐겨찾기가 열린 채로 유지된다', async () => {
   const station = makeStation({ id: '123' });
   useSelectionStore.getState().selectStation(station);
   useFavoritesStore.getState().add(station, makeArrival());
@@ -128,27 +140,27 @@ it('같은 정류장을 다시 선택하면 열린 즐겨찾기 목록에서 도
   await user.click(screen.getByRole('button', { name: /즐겨찾기 1/ }));
   expect(screen.getByRole('heading', { name: '즐겨찾기' })).toBeVisible();
 
-  act(() => useSelectionStore.getState().selectStation(station));
-  expect(screen.getByRole('heading', { name: station.name })).toBeVisible();
-  expect(screen.getByRole('button', { name: /즐겨찾기 1/ })).toHaveAttribute(
-    'aria-expanded',
-    'false',
-  );
+  clickMarker(station);
+  expect(screen.getByRole('heading', { name: '즐겨찾기' })).toBeVisible();
 });
 
-it('모바일에서 즐겨찾기를 보다가 시트를 접고 같은 정류장을 다시 선택하면 그 정류장 목록이 열린다', async () => {
+it('모바일에서 같은 마커는 즐겨찾기와 접힘 상태를 유지하고 다른 마커는 해당 정류장을 연다', async () => {
   viewport.matches = false;
   const station = makeStation({ id: '123' });
   useSelectionStore.getState().selectStation(station);
   const user = openDashboard(station);
   await user.click(screen.getByRole('button', { name: /즐겨찾기 0/ }));
   expect(screen.getByRole('button', { name: /즐겨찾기/, pressed: true })).toBeVisible();
+  clickMarker(station);
+  expect(screen.getByRole('button', { name: /즐겨찾기/, pressed: true })).toBeVisible();
   await user.keyboard('{Escape}');
+  clickMarker(station);
   expect(screen.getByRole('button', { name: '시트 펼치기' })).toBeVisible();
 
-  act(() => useSelectionStore.getState().selectStation(station));
+  const nextStation = makeStation({ id: '456', name: '다음 정류장' });
+  clickMarker(nextStation);
   expect(screen.getByRole('button', { name: '정류장', pressed: true })).toBeVisible();
-  expect(screen.getByRole('heading', { name: station.name })).toBeVisible();
+  expect(screen.getByRole('heading', { name: nextStation.name })).toBeVisible();
 });
 
 it('모바일에서 정류장 URL로 직접 진입하면 정류장 목록과 해당 정류장 이름이 보인다', () => {

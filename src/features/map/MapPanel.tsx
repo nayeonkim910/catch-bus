@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, type RefObject } from 'react';
 import { Hand, Star } from 'lucide-react';
-import { useLocation } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { getRouteTheme } from '@shared/utils/routeTheme';
 import { useSelectionStore } from '@features/selection/selectionStore';
 import { isBusId } from '@features/selection/paths';
@@ -52,6 +52,13 @@ export function MapPanel({
     enabled: validDetailRoute,
   });
   const selectStation = useSelectStation();
+  const { stationId } = useParams();
+  const selectMarker = useCallback(
+    (markerStation: BusStation) => {
+      if (markerStation.id !== stationId) selectStation(markerStation);
+    },
+    [selectStation, stationId],
+  );
   const routeId = detailRoute?.id ?? null;
   const routeLine = useRouteLine(routeId);
   const routeStations = useRouteStations(routeId);
@@ -116,7 +123,7 @@ export function MapPanel({
     map,
     stations: visibleStations,
     selectedStationId: selectedStation?.id ?? null,
-    onStationSelect: selectStation,
+    onStationSelect: selectMarker,
   });
   useRoutePolyline(map, routeLine.data, routeAccentColor);
   useBusMarkers({
