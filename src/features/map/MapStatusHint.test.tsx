@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { MapStatusHint } from './MapStatusHint';
 
 const idle = {
-  hasMapError: false,
+  mapError: null,
   controlError: null,
   canShowStations: true,
   isFetchingStations: false,
@@ -21,16 +21,17 @@ describe('MapStatusHint', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it('지도 오류가 있으면 컨트롤 오류와 조회 상태가 있어도 상단 슬롯을 비운다', () => {
-    const { container } = render(
+  it('지도 오류가 있으면 컨트롤 오류와 조회 상태가 있어도 지도 오류만 표시한다', () => {
+    render(
       <MapStatusHint
         {...idle}
-        hasMapError
+        mapError="지도를 불러오지 못했습니다."
         controlError={{ message: '위치 권한이 거부되었습니다.', tone: 'warning' }}
         isFetchingStations
       />,
     );
-    expect(container).toBeEmptyDOMElement();
+    expect(screen.getByRole('alert')).toHaveTextContent('지도를 불러오지 못했습니다.');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('확대 안내가 조회보다 우선하고 조회가 끝나면 슬롯도 사라진다', () => {

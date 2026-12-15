@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, type RefObject } from 'react';
 import { Hand, Star } from 'lucide-react';
-import { useLocation } from 'react-router';
+import { useLocation, useParams } from 'react-router';
 import { getRouteTheme } from '@shared/utils/routeTheme';
 import { useSelectionStore } from '@features/selection/selectionStore';
 import { isBusId } from '@features/selection/paths';
@@ -52,6 +52,13 @@ export function MapPanel({
     enabled: validDetailRoute,
   });
   const selectStation = useSelectStation();
+  const { stationId } = useParams();
+  const selectMarker = useCallback(
+    (markerStation: BusStation) => {
+      if (markerStation.id !== stationId) selectStation(markerStation);
+    },
+    [selectStation, stationId],
+  );
   const routeId = detailRoute?.id ?? null;
   const routeLine = useRouteLine(routeId);
   const routeStations = useRouteStations(routeId);
@@ -116,7 +123,7 @@ export function MapPanel({
     map,
     stations: visibleStations,
     selectedStationId: selectedStation?.id ?? null,
-    onStationSelect: selectStation,
+    onStationSelect: selectMarker,
   });
   useRoutePolyline(map, routeLine.data, routeAccentColor);
   useBusMarkers({
@@ -138,47 +145,48 @@ export function MapPanel({
   const showHomeHint = showStationHint && map !== null && canShowStations && !controlError;
 
   return (
-    <main className="relative h-full min-h-0 min-w-0 overflow-hidden bg-muted" id="panel-map">
-      <div ref={containerRef} className="absolute inset-0 z-0" aria-label="버스 정류장 지도" />
-
-      {(showHomeHint || showEmptyFavoritesHint) && (
-        <div
-          className={`pointer-events-none absolute inset-x-4 bottom-4 flex justify-center ${mapError && showEmptyFavoritesHint ? 'z-30' : 'z-10'}`}
-        >
-          <FloatingHint
-            icon={showEmptyFavoritesHint ? <Star /> : <Hand />}
-            role={showEmptyFavoritesHint ? 'status' : undefined}
-          >
-            {showEmptyFavoritesHint
-              ? '도착 목록에서 버스 옆 별표를 눌러 즐겨찾기에 추가해 보세요'
-              : '지도에서 정류장을 선택하거나 상단에서 검색해 보세요'}
-          </FloatingHint>
-        </div>
-      )}
-
-      <MapStatusHint
-        hasMapError={Boolean(mapError)}
-        controlError={controlError}
-        canShowStations={canShowStations}
-        isFetchingStations={nearbyStations.isFetching}
+    <main className="flex min-h-0 min-w-0 flex-1 flex-col" id="panel-map">
+      <div
+        ref={containerRef}
+        className="absolute inset-x-0 top-0 bottom-(--sheet-peek) z-0 bg-muted lg:bottom-0"
+        aria-label="버스 정류장 지도"
       />
 
-      <div className="absolute right-4 bottom-4 z-10">
-        <CurrentLocationButton
-          status={location.status}
-          isCentered={isLocationCentered}
-          onRequest={location.requestLocation}
-        />
-      </div>
-
       {mapError && (
-        <div
-          className="absolute inset-0 z-20 flex items-center justify-center bg-muted px-6 text-center text-sm text-muted-foreground"
-          role="alert"
-        >
-          {mapError}
-        </div>
+        <div aria-hidden className="absolute inset-x-0 top-0 bottom-(--sheet-peek) z-0 bg-muted lg:bottom-0" />
       )}
+
+      <div className="pointer-events-none relative min-h-0 flex-1">
+        {(showHomeHint || showEmptyFavoritesHint) && (
+          <div className="absolute inset-x-4 bottom-4 z-10 flex justify-center">
+            <FloatingHint
+              icon={showEmptyFavoritesHint ? <Star /> : <Hand />}
+              role={showEmptyFavoritesHint ? 'status' : undefined}
+            >
+              {showEmptyFavoritesHint
+                ? '도착 목록에서 버스 옆 별표를 눌러 즐겨찾기에 추가해 보세요'
+                : '지도에서 정류장을 선택하거나 상단에서 검색해 보세요'}
+            </FloatingHint>
+          </div>
+        )}
+
+        <MapStatusHint
+          mapError={mapError}
+          controlError={controlError}
+          canShowStations={canShowStations}
+          isFetchingStations={nearbyStations.isFetching}
+        />
+
+        {!mapError && (
+          <div className="pointer-events-auto absolute right-4 bottom-3 z-10 lg:bottom-4">
+            <CurrentLocationButton
+              status={location.status}
+              isCentered={isLocationCentered}
+              onRequest={location.requestLocation}
+            />
+          </div>
+        )}
+      </div>
     </main>
   );
 }

@@ -11,7 +11,7 @@ import { DetailsPanel } from '@features/details/DetailsPanel';
 import { DetailsSheet } from '@features/details/DetailsSheet';
 import { MapPanel } from '@features/map/MapPanel';
 import { SearchPanel } from '@features/search/SearchPanel';
-import { FavoritesButton } from '@features/favorites/FavoritesButton';
+import { FavoritesPanelButton } from '@features/favorites/FavoritesPanelButton';
 import { useDashboardFavorites } from '@features/favorites/useDashboardFavorites';
 import { FavoritesPanelContent } from '@features/details/FavoritesPanelContent';
 import type { DetailsOutletContext } from '@features/details/DetailsContent';
@@ -47,13 +47,12 @@ export function DashboardShell() {
   const panelKey = routeId ? `route:${routeId}` : stationId;
   const showDetailsPanel = isDesktop && (Boolean(panelKey) || isPanelOpen);
   const outletContext: DetailsOutletContext = {
-    isDesktop,
     stationQuery: stationId ? stationQuery : null,
   };
   const panelContent = <Outlet context={outletContext} />;
 
   return (
-    <div className="relative h-dvh overflow-hidden bg-background [--header-h:4rem] lg:[--details-panel:clamp(320px,26vw,400px)]">
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-background [--header-h:4rem] lg:[--details-panel:clamp(320px,26vw,400px)]">
       <AppHeader>
         <SearchPanel
           submittedQuery={submittedQuery}
@@ -66,7 +65,7 @@ export function DashboardShell() {
           }}
         />
         {isDesktop && (
-          <FavoritesButton
+          <FavoritesPanelButton
             ref={triggerRef}
             count={count}
             expanded={isPanelOpen}
@@ -77,8 +76,7 @@ export function DashboardShell() {
           />
         )}
       </AppHeader>
-      {/* AppHeader는 양쪽에 렌더되지만 흐름상 높이(--header-h)를 차지하는 건 모바일뿐이라 모바일만 빼준다. 데스크톱 헤더는 높이 0 오버레이. */}
-      <div className="relative h-[calc(100dvh-var(--header-h))] lg:h-dvh">
+      <div className="relative flex min-h-0 flex-1 flex-col [--sheet-peek:calc(88px+env(safe-area-inset-bottom))]">
         <MapPanel
           showStationHint={isDesktop && !showDetailsPanel && !isSearchOpen && !showEmptyHint}
           showEmptyFavoritesHint={showEmptyHint}
@@ -105,9 +103,8 @@ export function DashboardShell() {
         {!isDesktop && (
           <DetailsSheet
             key={panelKey}
-            startOpen={Boolean(stationId || routeId)}
-            isRoute={Boolean(routeId)}
-            title={routeId ? '노선 상세' : '정류장 상세'}
+            favoriteCount={count}
+            contentType={routeId ? 'route' : stationId ? 'station' : 'home'}
           >
             {panelContent}
           </DetailsSheet>

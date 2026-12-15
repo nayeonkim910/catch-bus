@@ -1,4 +1,4 @@
-import { LoaderCircle } from 'lucide-react';
+import { LoaderCircle, TriangleAlert } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { FloatingHint } from './FloatingHint';
 
@@ -8,7 +8,7 @@ export type MapControlError = {
 };
 
 type MapStatusHintProps = {
-  hasMapError: boolean;
+  mapError: string | null;
   controlError: MapControlError | null;
   canShowStations: boolean;
   isFetchingStations: boolean;
@@ -23,12 +23,18 @@ function TopHint(props: ComponentProps<typeof FloatingHint>) {
 }
 
 export function MapStatusHint({
-  hasMapError,
+  mapError,
   controlError,
   canShowStations,
   isFetchingStations,
 }: MapStatusHintProps) {
-  if (hasMapError) return null;
+  if (mapError) {
+    return (
+      <TopHint tone="danger" role="alert" icon={<TriangleAlert />}>
+        {mapError}
+      </TopHint>
+    );
+  }
   if (controlError) {
     return (
       <TopHint tone={controlError.tone} role="alert">

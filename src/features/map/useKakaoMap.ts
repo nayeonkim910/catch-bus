@@ -100,7 +100,11 @@ export function useKakaoMap({ station, selectionSeq }: UseKakaoMapParams) {
     if (!map || !container) return;
 
     // 지도는 항상 보이지만, 뷰포트·회전 등으로 컨테이너 크기가 바뀌면 다시 그린다.
-    const resizeObserver = new ResizeObserver(() => map.relayout());
+    const resizeObserver = new ResizeObserver(() => {
+      const centerBeforeResize = map.getCenter();
+      map.relayout();
+      if (!map.getCenter().equals(centerBeforeResize)) map.setCenter(centerBeforeResize);
+    });
     resizeObserver.observe(container);
 
     return () => resizeObserver.disconnect();

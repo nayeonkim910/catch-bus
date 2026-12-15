@@ -9,6 +9,7 @@ export const buttonVariants = cva(
         brand:
           'inset-ring inset-ring-brand-chrome-border bg-brand-chrome text-brand-accent hover:bg-brand-chrome-hover hover:text-brand-chrome-foreground hover:ring-2 hover:ring-brand-accent/50',
         secondary: 'border border-input text-foreground hover:bg-accent',
+        muted: 'bg-muted text-foreground hover:bg-muted-hover active:bg-muted-hover',
         tertiary: 'text-foreground hover:bg-accent',
         link: 'text-primary hover:text-primary-hover',
       },

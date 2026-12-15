@@ -1,59 +1,63 @@
 import { useState, type ReactNode } from 'react';
-import { Drawer } from 'vaul';
-import { Button } from '@shared/components/ui/Button';
+import { useLocation, useNavigate } from 'react-router';
+import { stationPath } from '@features/selection/paths';
+import { MapBottomSheet } from './MapBottomSheet';
 import { useSelectionStore } from '@features/selection/selectionStore';
+import { FavoritesTab } from './FavoritesTab';
+import { SheetViewSwitcher, type SheetView } from './SheetViewSwitcher';
 
-/**
- * 상세 패널의 모바일 컨테이너. 지도 위로 바텀시트가 떠오른다.
- * (데스크톱은 DetailsPanel이 같은 DetailsContent를 좌측 고정 패널로 담는다.)
- *
- * 정류장을 선택할 때마다 열린다(같은 정류장 재선택 포함 — selectionSeq 증가를 감지).
- * 배경을 탭하거나 아래로 내리면 닫히고, 마커를 다시 탭하면 다시 열린다. 열림 상태는 시트가 소유.
- */
 export function DetailsSheet({
   children,
-  startOpen,
-  title,
-  isRoute = false,
+  favoriteCount,
+  contentType,
 }: {
   children: ReactNode;
-  startOpen: boolean;
-  title: string;
-  isRoute?: boolean;
+  favoriteCount: number;
+  contentType: 'home' | 'station' | 'route';
 }) {
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const isRoute = contentType === 'route';
+  const initialView = state?.sheetTab === 'favorites' ? 'favorites' : 'station';
   const selectionSeq = useSelectionStore((state) => state.selectionSeq);
-  const [open, setOpen] = useState(startOpen);
-
-  // 정류장 선택(selectionSeq 증가)마다 연다. 상태 변경 조정이라 effect 대신 렌더 중 비교한다.
-  const [prevSeq, setPrevSeq] = useState(selectionSeq);
-  if (selectionSeq !== prevSeq) {
-    setPrevSeq(selectionSeq);
+  const [open, setOpen] = useState(contentType !== 'home' || Boolean(state?.sheetTab));
+  const [activeView, setActiveView] = useState<SheetView>(initialView);
+  const [previousSelectionSeq, setPreviousSelectionSeq] = useState(selectionSeq);
+  if (selectionSeq !== previousSelectionSeq) {
+    setPreviousSelectionSeq(selectionSeq);
+    setActiveView('station');
     setOpen(true);
   }
 
+  function openView(view: SheetView) {
+    if (isRoute) {
+      const stationId = state?.boardingStop?.stationId;
+      void navigate(view === 'station' && stationId ? stationPath(stationId) : '/', {
+        state: { sheetTab: view },
+      });
+      return;
+    }
+    setActiveView(view);
+    setOpen(true);
+  }
+
+  const showFavorites = !isRoute && activeView === 'favorites';
+
   return (
-    <Drawer.Root open={open} onOpenChange={setOpen}>
-      {isRoute && !open && (
-        <Drawer.Trigger asChild>
-          <Button
-            variant="secondary"
-            className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-30 bg-card shadow-md"
-          >
-            노선 상세 보기
-          </Button>
-        </Drawer.Trigger>
-      )}
-      <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-40 bg-black/40" />
-        <Drawer.Content
-          className="fixed inset-x-0 bottom-0 z-50 flex h-[85dvh] flex-col rounded-t-2xl border-t border-border bg-card outline-none"
-          aria-describedby={undefined}
-        >
-          <div className="mx-auto my-3 h-1.5 w-10 shrink-0 rounded-full bg-muted" aria-hidden />
-          <Drawer.Title className="sr-only">{title}</Drawer.Title>
-          {children}
-        </Drawer.Content>
-      </Drawer.Portal>
-    </Drawer.Root>
+    <MapBottomSheet
+      expanded={open}
+      onExpandedChange={setOpen}
+      title={showFavorites ? '즐겨찾기' : isRoute ? '노선 상세' : '정류장 상세'}
+      footer={
+        <SheetViewSwitcher
+          selected={open && !isRoute ? activeView : null}
+          favoriteCount={favoriteCount}
+          onSelect={openView}
+          focusOnMount={state?.sheetTab}
+        />
+      }
+    >
+      {showFavorites ? <FavoritesTab /> : children}
+    </MapBottomSheet>
   );
 }
