@@ -54,7 +54,7 @@ it('재조회에 실패해도 마지막 도착 정보와 펼친 상세 노선을
 
     const { queryKey } = stationArrivalsQueryOptions(station.id);
     await act(async () => {
-      await queryClient.refetchQueries({ queryKey });
+      fireEvent.click(screen.getByRole('button', { name: '도착 정보 새로고침' }));
       await vi.advanceTimersByTimeAsync(1);
     });
 

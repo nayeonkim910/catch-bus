@@ -11,16 +11,31 @@ type StationArrivalsPanelProps = {
 
 /** 선택한 정류장의 도착 정보를 조회하며, 즐겨찾기와 정류장별 캐시를 공유한다. */
 export function StationArrivalsPanel({ station }: StationArrivalsPanelProps) {
-  const { data: arrivals, isPending, isLoadingError, refetch } = useStationArrivals(station.id);
+  const {
+    data: arrivals,
+    isPending,
+    isLoadingError,
+    isFetching,
+    refetch,
+  } = useStationArrivals(station.id);
+
+  function refreshArrivals() {
+    void refetch();
+  }
 
   return (
     <>
-      <DetailsPanelHeader station={station} updatedAt={arrivals?.[0]?.updatedAt} />
+      <DetailsPanelHeader
+        station={station}
+        updatedAt={arrivals?.[0]?.updatedAt}
+        isFetching={isFetching}
+        onRefresh={refreshArrivals}
+      />
       <section className="hover-scrollbar min-h-0 flex-1 overflow-y-auto border-t border-border/70 p-4 sm:p-5 lg:px-5 lg:py-4">
         {isPending ? (
           <ArrivalListSkeleton />
         ) : isLoadingError ? (
-          <ArrivalError onRetry={() => void refetch()} />
+          <ArrivalError onRetry={refreshArrivals} />
         ) : arrivals?.length ? (
           <ArrivalList station={station} arrivals={arrivals} />
         ) : (
