@@ -17,7 +17,7 @@ export function FavoritesPanelButton({ count, expanded, onClick, ref }: Favorite
       ref={ref}
       variant={expanded ? 'primary' : 'secondary'}
       className={cn(
-        'pointer-events-auto gap-1.5 rounded-search-bar border px-3 text-[13px] shadow-floating',
+        'pointer-events-auto gap-1.5 rounded-floating border px-3 text-[13px] shadow-floating',
         expanded ? 'border-transparent' : 'border-border/70 bg-card hover:border-border-strong',
       )}
       aria-label={`즐겨찾기 ${count}개`}

@@ -52,7 +52,7 @@ export function DashboardShell() {
   const panelContent = <Outlet context={outletContext} />;
 
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden bg-background [--header-h:4rem] lg:[--details-panel:clamp(320px,26vw,400px)]">
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-background [--header-h:4rem]">
       <AppHeader>
         <SearchPanel
           submittedQuery={submittedQuery}
