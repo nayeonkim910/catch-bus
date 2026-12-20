@@ -31,7 +31,7 @@ export function SearchBar({
 
   return (
     <form
-      className="group/search flex items-center gap-1.5 rounded-search-bar border border-search-border bg-search-surface p-1.5 text-search-foreground shadow-floating transition-[border-color,box-shadow] duration-[120ms] ease-out focus-within:border-2 focus-within:border-border-selected focus-within:p-1.25 focus-within:shadow-search-focus focus-within:ring-2 focus-within:ring-search-halo"
+      className="group/search flex items-center gap-1.5 rounded-floating border border-search-border bg-search-surface p-1.5 text-search-foreground shadow-floating transition-[border-color,box-shadow] duration-[120ms] ease-out focus-within:border-2 focus-within:border-border-selected focus-within:p-1.25 focus-within:shadow-search-focus focus-within:ring-2 focus-within:ring-search-halo"
       onSubmit={handleSubmit}
       role="search"
     >
