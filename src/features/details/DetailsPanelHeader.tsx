@@ -1,6 +1,5 @@
 import type { BusStation } from '@shared/types/bus';
 import { formatUpdatedTime } from '@shared/utils/arrival';
-import { StationSummary } from './StationSummary';
 
 type DetailsPanelHeaderProps = {
   station: BusStation;
@@ -10,15 +9,23 @@ type DetailsPanelHeaderProps = {
 export function DetailsPanelHeader({ station, updatedAt }: DetailsPanelHeaderProps) {
   const time = formatUpdatedTime(updatedAt);
   return (
-    <section className="flex shrink-0 items-start justify-between gap-3 p-4 sm:p-5 lg:px-5 lg:py-4">
-      <div className="min-w-0 flex-1">
-        <StationSummary station={station} />
+    <section className="flex shrink-0 flex-col gap-1 px-3.5 py-3">
+      <h1 className="text-lg font-bold wrap-anywhere text-foreground">{station.name}</h1>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+        {station.mobileNo && (
+          <span className="rounded-chip bg-muted px-1.25 py-px font-mono text-xs font-medium">
+            <span className="sr-only">정류소 번호 </span>
+            {station.mobileNo}
+          </span>
+        )}
+        <span>{station.regionName}</span>
+        {station.isCenterLane && (
+          <span className="rounded-full bg-accent px-2.5 text-xs font-semibold text-primary">
+            중앙차로
+          </span>
+        )}
+        {time && <span className="ml-auto whitespace-nowrap text-xs">{time} 기준</span>}
       </div>
-      {time && (
-        <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">
-          {time} 기준
-        </span>
-      )}
     </section>
   );
 }
