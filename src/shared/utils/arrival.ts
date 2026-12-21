@@ -10,8 +10,6 @@ const timeFormatter = new Intl.DateTimeFormat('ko-KR', {
   hour12: false,
 });
 
-export function formatUpdatedTime(value?: string) {
-  if (!value) return;
-  const timestamp = Date.parse(value.replace(' ', 'T'));
-  if (Number.isFinite(timestamp)) return timeFormatter.format(timestamp);
+export function formatUpdatedTime(timestamp: number) {
+  if (timestamp) return timeFormatter.format(timestamp);
 }

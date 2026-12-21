@@ -34,7 +34,22 @@ function renderPanel() {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.resetAllMocks();
+});
+
+it('API 시각이 역행해도 마지막 조회 성공 시각을 표시한다', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-07-25T22:47:59'));
+  readArrivals
+    .mockResolvedValueOnce(response([makeArrival({ updatedAt: '2026-07-25 22:48:52' })]))
+    .mockResolvedValueOnce(response([makeArrival({ updatedAt: '2026-07-25 22:47:59' })]));
+  renderPanel();
+
+  expect(await screen.findByText('22:47 갱신')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '도착 정보 새로고침' }));
+  vi.setSystemTime(new Date('2026-07-25T22:48:01'));
+  expect(await screen.findByText('22:48 갱신')).toBeVisible();
 });
 
 it('재조회에 실패해도 마지막 도착 정보와 펼친 상세 노선을 유지한다', async () => {
@@ -50,7 +65,7 @@ it('재조회에 실패해도 마지막 도착 정보와 펼친 상세 노선을
       await vi.advanceTimersByTimeAsync(1);
     });
     fireEvent.click(screen.getByRole('button', { name: '상세 노선' }));
-    const lastUpdated = screen.getByText(/기준$/).textContent;
+    const lastUpdated = screen.getByText(/갱신$/).textContent;
 
     const { queryKey } = stationArrivalsQueryOptions(station.id);
     await act(async () => {
@@ -60,13 +75,12 @@ it('재조회에 실패해도 마지막 도착 정보와 펼친 상세 노선을
 
     expect(queryClient.getQueryState(queryKey)?.status).toBe('error');
     expect(screen.getByText('3분 후')).toBeVisible();
-    expect(screen.getByText(/기준$/).textContent).toBe(lastUpdated);
+    expect(screen.getByText(/갱신$/).textContent).toBe(lastUpdated);
     expect(screen.getByRole('heading', { name: '전체 경유 정류장' })).toBeVisible();
     expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument();
   } finally {
     unmount();
     queryClient.clear();
-    vi.useRealTimers();
   }
 });
 
@@ -77,8 +91,10 @@ it('첫 조회에 문제가 생기면 재시도를 제공하고, 빈 결과를 �
   renderPanel();
 
   const retry = await screen.findByRole('button', { name: '다시 시도' });
+  expect(screen.queryByText(/갱신$/)).not.toBeInTheDocument();
   fireEvent.click(retry);
 
   expect(await screen.findByText('도착 정보 없음')).toBeVisible();
+  expect(screen.getByText(/갱신$/)).toBeVisible();
   expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument();
 });
