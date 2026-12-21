@@ -26,7 +26,7 @@ function renderPanel() {
   const view = render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>
-        <StationArrivalsPanel station={station} />
+        <StationArrivalsPanel station={station} onClose={vi.fn()} />
       </MemoryRouter>
     </QueryClientProvider>,
   );

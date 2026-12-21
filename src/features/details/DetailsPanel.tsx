@@ -1,10 +1,18 @@
 import type { ReactNode, Ref } from 'react';
+import { usePanelEscape } from './usePanelEscape';
 
-/**
- * 상세 패널의 데스크톱 컨테이너. 정류장·노선 상세를 좌측 고정 패널에 표시한다.
- * 모바일은 DetailsSheet가 같은 콘텐츠를 시트로 담는다.
- */
-export function DetailsPanel({ children, ref }: { children: ReactNode; ref?: Ref<HTMLElement> }) {
+/** 데스크톱에서 정류장 상세·노선 상세·즐겨찾기가 공유하는 좌측 패널. */
+export function DetailsPanel({
+  children,
+  ref,
+  onClose,
+}: {
+  children: ReactNode;
+  ref?: Ref<HTMLElement>;
+  onClose: () => void;
+}) {
+  usePanelEscape(true, onClose);
+
   return (
     <aside
       ref={ref}

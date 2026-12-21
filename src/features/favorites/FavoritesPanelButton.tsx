@@ -6,25 +6,25 @@ import { FavoritesLabel } from './FavoritesLabel';
 
 type FavoritesPanelButtonProps = {
   count: number;
-  expanded: boolean;
+  active: boolean;
   onClick: () => void;
   ref: Ref<HTMLButtonElement>;
 };
 
-export function FavoritesPanelButton({ count, expanded, onClick, ref }: FavoritesPanelButtonProps) {
+export function FavoritesPanelButton({ count, active, onClick, ref }: FavoritesPanelButtonProps) {
   return (
     <Button
       ref={ref}
-      variant={expanded ? 'primary' : 'secondary'}
+      variant={active ? 'primary' : 'secondary'}
       className={cn(
         'pointer-events-auto gap-1.5 rounded-floating border px-3 text-[13px] shadow-floating',
-        expanded ? 'border-transparent' : 'border-border/70 bg-card hover:border-border-strong',
+        active ? 'border-transparent' : 'border-border/70 bg-card hover:border-border-strong',
       )}
       aria-label={`즐겨찾기 ${count}개`}
-      aria-expanded={expanded}
+      aria-expanded={active}
       onClick={onClick}
     >
-      <FavoritesLabel count={count} appearance={expanded ? 'onPrimary' : 'default'} />
+      <FavoritesLabel count={count} appearance={active ? 'onPrimary' : 'default'} />
     </Button>
   );
 }

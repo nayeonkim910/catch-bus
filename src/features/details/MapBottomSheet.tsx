@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { SheetHandle } from './SheetHandle';
+import { usePanelEscape } from './usePanelEscape';
 
 export function MapBottomSheet({
   expanded,
@@ -17,17 +18,15 @@ export function MapBottomSheet({
   const toggleRef = useRef<HTMLButtonElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
 
+  usePanelEscape(expanded, () => {
+    if (bodyRef.current?.contains(document.activeElement)) toggleRef.current?.focus();
+    onExpandedChange(false);
+  });
+
   return (
     <section
       aria-label={title}
       className={`relative z-20 flex shrink-0 flex-col rounded-t-xl bg-card pb-[env(safe-area-inset-bottom)] shadow-floating inset-ring inset-ring-border transition-[height] motion-reduce:transition-none ${expanded ? 'h-[calc(58dvh+env(safe-area-inset-bottom))]' : 'h-(--sheet-peek)'}`}
-      onKeyDown={(event) => {
-        if (expanded && event.key === 'Escape' && !event.defaultPrevented) {
-          event.preventDefault();
-          if (bodyRef.current?.contains(event.target as Node)) toggleRef.current?.focus();
-          onExpandedChange(false);
-        }
-      }}
     >
       <SheetHandle
         ref={toggleRef}
