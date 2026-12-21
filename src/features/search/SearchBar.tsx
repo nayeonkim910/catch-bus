@@ -1,4 +1,4 @@
-import { useRef, type SubmitEvent } from 'react';
+import { type RefObject, type SubmitEvent } from 'react';
 import { Link } from 'react-router';
 import { BusFront, Search, X } from 'lucide-react';
 import { Button } from '@shared/components/ui/Button';
@@ -6,6 +6,7 @@ import { buttonVariants } from '@shared/components/ui/button.styles';
 import { Tooltip } from '@shared/components/ui/Tooltip';
 
 type SearchBarProps = {
+  inputRef: RefObject<HTMLInputElement | null>;
   query: string;
   isLoading: boolean;
   resultsId?: string;
@@ -15,6 +16,7 @@ type SearchBarProps = {
 };
 
 export function SearchBar({
+  inputRef,
   query,
   isLoading,
   resultsId,
@@ -22,8 +24,6 @@ export function SearchBar({
   onSubmit,
   onDismiss,
 }: SearchBarProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
-
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!isLoading && query.trim()) onSubmit();
@@ -51,13 +51,6 @@ export function SearchBar({
         aria-label="정류장명 또는 버스번호"
         aria-controls={resultsId}
         onChange={(event) => onQueryChange(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
-          if (event.key === 'Escape') {
-            event.preventDefault();
-            onDismiss();
-          }
-        }}
         placeholder="정류장명 또는 버스 번호 검색"
         type="search"
         value={query}

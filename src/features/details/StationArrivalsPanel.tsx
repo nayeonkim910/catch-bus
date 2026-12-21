@@ -7,10 +7,11 @@ import { useStationArrivals } from './useStationArrivals';
 
 type StationArrivalsPanelProps = {
   station: BusStation;
+  onClose: () => void;
 };
 
 /** 선택한 정류장의 도착 정보를 조회하며, 즐겨찾기와 정류장별 캐시를 공유한다. */
-export function StationArrivalsPanel({ station }: StationArrivalsPanelProps) {
+export function StationArrivalsPanel({ station, onClose }: StationArrivalsPanelProps) {
   const {
     data: arrivals,
     dataUpdatedAt,
@@ -31,6 +32,7 @@ export function StationArrivalsPanel({ station }: StationArrivalsPanelProps) {
         updatedAt={dataUpdatedAt}
         isFetching={isFetching}
         onRefresh={refreshArrivals}
+        onClose={onClose}
       />
       <section className="hover-scrollbar min-h-0 flex-1 overflow-y-auto border-t border-border/70 p-4 sm:p-5 lg:px-5 lg:py-4">
         {isPending ? (

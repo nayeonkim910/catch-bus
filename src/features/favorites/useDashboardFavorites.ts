@@ -1,40 +1,31 @@
 import { useCallback, useState } from 'react';
 import { useLocation } from 'react-router';
-import { useSelectionStore } from '@features/selection/selectionStore';
 import { useFavorites } from './useFavorites';
 
-export function useDashboardFavorites(enabled: boolean) {
+type FavoritesView = {
+  locationKey: string;
+  mode: 'list' | 'hint';
+};
+
+export function useDashboardFavorites(isDesktop: boolean) {
   const { favorites } = useFavorites();
-  const { key } = useLocation();
-  const selectionSeq = useSelectionStore((state) => state.selectionSeq);
-
-  const navigationKey = `${key}:${selectionSeq}`;
-  const [panelOpenedAt, setPanelOpenedAt] = useState<string | null>(null);
-  const [hintRequestedAt, setHintRequestedAt] = useState<string | null>(null);
+  const { key: locationKey } = useLocation();
+  const [view, setView] = useState<FavoritesView | null>(null);
   const count = favorites.length;
+  const isFavoritesView = view?.mode === 'list';
+  const showEmptyHint = view?.mode === 'hint';
 
-  if (panelOpenedAt !== null && (!enabled || panelOpenedAt !== navigationKey)) {
-    setPanelOpenedAt(null);
-  }
-  if (hintRequestedAt !== null && (!enabled || hintRequestedAt !== navigationKey || count > 0)) {
-    setHintRequestedAt(null);
-  }
-
-  function handleButtonClick() {
-    if (panelOpenedAt !== null) setPanelOpenedAt(null);
-    else if (count === 0) setHintRequestedAt(navigationKey);
-    else setPanelOpenedAt(navigationKey);
+  // 마지막 항목을 삭제해도 열린 목록은 유지하고, 저장 항목이 생기면 빈 목록 안내만 닫는다.
+  if (view && (!isDesktop || view.locationKey !== locationKey || (showEmptyHint && count > 0))) {
+    setView(null);
   }
 
-  const dismissHint = useCallback(() => setHintRequestedAt(null), []);
-  const closePanel = useCallback(() => setPanelOpenedAt(null), []);
+  const hideFavorites = useCallback(() => setView(null), []);
 
-  return {
-    count,
-    isPanelOpen: panelOpenedAt !== null,
-    showEmptyHint: hintRequestedAt !== null,
-    handleButtonClick,
-    dismissHint,
-    closePanel,
-  };
+  function toggleFavorites() {
+    if (isFavoritesView) hideFavorites();
+    else setView({ locationKey, mode: count === 0 ? 'hint' : 'list' });
+  }
+
+  return { count, isFavoritesView, showEmptyHint, toggleFavorites, hideFavorites };
 }
