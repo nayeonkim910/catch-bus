@@ -17,7 +17,6 @@ type ArrivalCardProps = {
 };
 
 export function ArrivalCard({ station, arrival, stationLabel }: ArrivalCardProps) {
-  // 즐겨찾기 상태는 store에서 직접 구독하며 favorites 변경 시 리렌더되어 별표 반영함.
   const { isFavorite, toggle } = useFavorites();
   const isFavorited = isFavorite(station.id, arrival.routeId);
   const [isRouteExpanded, setIsRouteExpanded] = useState(false);
