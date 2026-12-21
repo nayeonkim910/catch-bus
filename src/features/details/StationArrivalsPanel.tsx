@@ -13,6 +13,7 @@ type StationArrivalsPanelProps = {
 export function StationArrivalsPanel({ station }: StationArrivalsPanelProps) {
   const {
     data: arrivals,
+    dataUpdatedAt,
     isPending,
     isLoadingError,
     isFetching,
@@ -27,7 +28,7 @@ export function StationArrivalsPanel({ station }: StationArrivalsPanelProps) {
     <>
       <DetailsPanelHeader
         station={station}
-        updatedAt={arrivals?.[0]?.updatedAt}
+        updatedAt={dataUpdatedAt}
         isFetching={isFetching}
         onRefresh={refreshArrivals}
       />

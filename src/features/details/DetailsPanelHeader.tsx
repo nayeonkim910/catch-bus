@@ -5,7 +5,7 @@ import { formatUpdatedTime } from '@shared/utils/arrival';
 
 type DetailsPanelHeaderProps = {
   station: BusStation;
-  updatedAt?: string;
+  updatedAt: number;
   isFetching: boolean;
   onRefresh: () => void;
 };
@@ -38,7 +38,7 @@ export function DetailsPanelHeader({
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1 whitespace-nowrap">
-          {time && <span>{time} 기준</span>}
+          {time && <span>{time} 갱신</span>}
           <Button
             variant="tertiary"
             size="icon-xs"
