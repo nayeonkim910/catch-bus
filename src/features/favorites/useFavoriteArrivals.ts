@@ -7,7 +7,7 @@ import { getFavoriteId } from './favorite';
 export type FavoriteArrivalEntry = {
   /** 즐겨찾기의 정류장·노선에 해당하는 도착정보. 아직 없거나 운행 정보가 없으면 undefined. */
   arrival: BusArrival | undefined;
-  /** 해당 정류장 도착정보를 아직 한 번도 받지 못했는지. */
+  /** 해당 정류장의 첫 도착정보 요청이 진행 중인지. */
   isLoading: boolean;
   /** 해당 정류장 도착정보 조회가 실패했는지. */
   isError: boolean;
@@ -55,7 +55,7 @@ export function buildFavoriteArrivals(
 
 /**
  * 즐겨찾기 목록의 도착정보를 정류장 단위로 조회한다.
- * 같은 정류장은 중복 제거해 한 번만 조회하고, getEntry로 각 즐겨찾기가 자신의 도착정보·상태를 얻는다.
+ * 같은 정류장에 저장한 여러 노선은 하나의 도착정보 쿼리를 공유한다.
  */
 export function useFavoriteArrivals(favorites: Favorite[]): FavoriteArrivals {
   const stationIds = useMemo(
@@ -63,7 +63,6 @@ export function useFavoriteArrivals(favorites: Favorite[]): FavoriteArrivals {
     [favorites],
   );
 
-  // 조립은 순수 함수에 위임하고, 조회 결과가 바뀔 때만 다시 만들도록 최적화한다.
   const combine = useCallback(
     (results: StationArrivalsResult[]) => buildFavoriteArrivals(stationIds, results),
     [stationIds],
