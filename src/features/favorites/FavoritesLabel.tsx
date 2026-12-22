@@ -4,8 +4,10 @@ import { cn } from '@shared/utils/cn';
 export function FavoritesLabel({
   count,
   appearance = 'default',
+  showCount = true,
 }: {
   count: number;
+  showCount?: boolean;
   appearance?: 'default' | 'selected' | 'onPrimary';
 }) {
   const hasFavorites = count > 0;
@@ -23,19 +25,21 @@ export function FavoritesLabel({
         )}
       />
       즐겨찾기
-      <span
-        className={cn(
-          'inline-flex h-5 min-w-[22px] items-center justify-center rounded-full px-0.75 text-[11px] tabular-nums',
-          appearance === 'selected' && 'bg-primary text-primary-foreground',
-          appearance === 'onPrimary' && 'bg-primary-foreground text-primary',
-          appearance === 'default' &&
-            (hasFavorites
-              ? 'bg-favorite-badge-surface text-primary'
-              : 'bg-muted text-muted-foreground'),
-        )}
-      >
-        {count}
-      </span>
+      {showCount && (
+        <span
+          className={cn(
+            'inline-flex h-5 min-w-[22px] items-center justify-center rounded-full px-0.75 text-[11px] tabular-nums',
+            appearance === 'selected' && 'bg-primary text-primary-foreground',
+            appearance === 'onPrimary' && 'bg-primary-foreground text-primary',
+            appearance === 'default' &&
+              (hasFavorites
+                ? 'bg-favorite-badge-surface text-primary'
+                : 'bg-muted text-muted-foreground'),
+          )}
+        >
+          {count}
+        </span>
+      )}
     </>
   );
 }

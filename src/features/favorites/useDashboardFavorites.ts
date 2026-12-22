@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useFavorites } from './useFavorites';
 
-type FavoritesView = {
+type FavoritesViewState = {
   locationKey: string;
   mode: 'list' | 'hint';
 };
@@ -10,7 +10,7 @@ type FavoritesView = {
 export function useDashboardFavorites(isDesktop: boolean) {
   const { favorites } = useFavorites();
   const { key: locationKey } = useLocation();
-  const [view, setView] = useState<FavoritesView | null>(null);
+  const [view, setView] = useState<FavoritesViewState | null>(null);
   const count = favorites.length;
   const isFavoritesView = view?.mode === 'list';
   const showEmptyHint = view?.mode === 'hint';
