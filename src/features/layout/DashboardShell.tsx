@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
-import { Navigate, Outlet, useNavigate, useParams } from 'react-router';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { isNotFound } from '@lib/busApi';
 import { stationInfoQueryOptions } from '@lib/busQueries';
 import { isBusId } from '@features/selection/paths';
@@ -13,8 +13,7 @@ import { MapPanel } from '@features/map/MapPanel';
 import { SearchPanel } from '@features/search/SearchPanel';
 import { FavoritesPanelButton } from '@features/favorites/FavoritesPanelButton';
 import { useDashboardFavorites } from '@features/favorites/useDashboardFavorites';
-import { FavoritesPanelContent } from '@features/details/FavoritesPanelContent';
-import type { DetailsOutletContext } from '@features/details/DetailsContent';
+import { PanelContent } from '@features/details/PanelContent';
 import { AppHeader } from './AppHeader';
 
 export function DashboardShell() {
@@ -27,6 +26,7 @@ export function DashboardShell() {
   const { count, isFavoritesView, showEmptyHint, toggleFavorites, hideFavorites } =
     useDashboardFavorites(isDesktop);
   const favoritesButtonRef = useRef<HTMLButtonElement>(null);
+  const { state: navigationState } = useLocation();
   const { stationId, routeId } = useParams();
   const navigate = useNavigate();
   const handleSubmittedQueryChange = useCallback(
@@ -50,18 +50,20 @@ export function DashboardShell() {
 
   const selectionKey = routeId ? `route:${routeId}` : stationId;
   const showDesktopPanel = isDesktop && (Boolean(selectionKey) || isFavoritesView);
-  const outletContext: DetailsOutletContext = {
-    stationQuery: stationId ? stationQuery : null,
+  const panelProps = {
+    routeId,
+    station: stationQuery.data,
+    onRetryStation: stationQuery.isLoadingError ? () => void stationQuery.refetch() : undefined,
+    favoriteCount: count,
     onClose: closePanel,
   };
-  const panelContent = <Outlet key={selectionKey} context={outletContext} />;
 
   function closePanel() {
     setSubmittedQuery('');
     if (isFavoritesView) favoritesButtonRef.current?.focus();
     useSelectionStore.getState().clearStation();
-    // 상세에서는 위치 키가 바뀌면 목록이 닫힌다. 먼저 숨기면 이전 상세가 잠시 다시 마운트된다.
-    if (selectionKey) void navigate('/', { replace: true });
+    // 홈에서도 노선에서 전달한 탭 정보가 남아 있으면 시트가 다시 열릴 수 있다.
+    if (selectionKey || navigationState?.sheetTab) void navigate('/', { replace: true });
     else hideFavorites();
   }
 
@@ -96,21 +98,15 @@ export function DashboardShell() {
         />
         {showDesktopPanel && (
           <DetailsPanel ref={detailsPanelRef} onClose={closePanel}>
-            {isFavoritesView ? (
-              <FavoritesPanelContent empty={count === 0} onClose={closePanel} />
-            ) : (
-              panelContent
-            )}
+            <PanelContent {...panelProps} isFavoritesView={isFavoritesView} autoFocusFavorites />
           </DetailsPanel>
         )}
         {!isDesktop && (
           <DetailsSheet
             key={selectionKey}
-            favoriteCount={count}
+            {...panelProps}
             contentType={routeId ? 'route' : stationId ? 'station' : 'home'}
-          >
-            {panelContent}
-          </DetailsSheet>
+          />
         )}
       </div>
     </div>

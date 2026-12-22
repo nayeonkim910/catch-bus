@@ -11,7 +11,7 @@ function arrivalRank(arrival?: BusArrival) {
   return arrival?.first?.arrivalSeconds ?? Number.POSITIVE_INFINITY;
 }
 
-export function FavoritesTab() {
+export function FavoritesView() {
   const { favorites } = useFavorites();
   const arrivals = useFavoriteArrivals(favorites);
 
