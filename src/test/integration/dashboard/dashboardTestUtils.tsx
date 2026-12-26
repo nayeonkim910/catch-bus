@@ -35,6 +35,7 @@ export function setupDashboard(initialViewport: Viewport) {
 
   afterEach(() => {
     vi.mocked(getStationInfo).mockReset();
+    vi.mocked(useStationMarkers).mockClear();
     vi.unstubAllGlobals();
   });
 }

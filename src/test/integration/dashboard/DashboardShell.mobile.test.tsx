@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { useFavoritesStore } from '@features/favorites/favoritesStore';
+import * as busApi from '@lib/busApi';
 import { makeStation } from '@test/fixtures';
 import { routePath, stationPath } from '@features/selection/paths';
 import { useSelectionStore } from '@features/selection/selectionStore';
@@ -28,11 +29,27 @@ describe('모바일 시트 열기와 접기', () => {
     expect(screen.getByRole('heading', { name: station.name })).toBeVisible();
   });
 
-  it('모바일에서 정류장 URL로 직접 진입하면 정류장 목록과 해당 정류장 이름이 보인다', () => {
+  it('모바일 URL의 정류장 ID로 정류장 정보와 도착 노선을 조회해 표시한다', async ({
+    onTestFinished,
+  }) => {
     const station = makeStation({ id: '123' });
-    openDashboard(station);
+    const arrival = makeDashboardArrival(station.id);
+    const stationInfo = vi.mocked(busApi.getStationInfo);
+    const arrivals = vi.spyOn(busApi, 'getStationArrivals');
+    onTestFinished(() => {
+      arrivals.mockRestore();
+    });
+    stationInfo.mockResolvedValueOnce({ data: { station }, meta: { updatedAt: '' } });
+
+    openDashboard(stationPath(station.id));
+
     expect(screen.getByRole('button', { name: '정류장', pressed: true })).toBeVisible();
-    expect(screen.getByRole('heading', { name: station.name })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: station.name })).toBeVisible();
+    expect(
+      await screen.findByRole('link', { name: `${arrival.routeName}번 노선 상세` }),
+    ).toBeVisible();
+    expect(stationInfo.mock.calls.map(([id]) => id)).toContain(station.id);
+    expect(arrivals.mock.calls.map(([id]) => id)).toContain(station.id);
   });
 
   it('모바일 지도에서 선택한 정류장은 Esc로 접고 같은 주소에서 다시 펼친다', async () => {
@@ -58,9 +75,14 @@ describe('모바일 시트 열기와 접기', () => {
     await user.click(handle);
 
     const search = screen.getByRole('searchbox');
-    await user.type(search, '수원역{Enter}{Escape}');
+    await user.type(search, '수원역{Enter}');
+    expect(await screen.findByRole('button', { name: /수원역/ })).toBeVisible();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('button', { name: /수원역/ })).not.toBeInTheDocument();
     expect(search).not.toHaveAttribute('aria-controls');
     expect(screen.getByRole('heading', { name: /7727/ })).toBeVisible();
+
     await user.keyboard('{Escape}');
     expect(screen.getByRole('button', { name: '시트 펼치기' })).toBeVisible();
     expect(window.location.pathname).toBe(routePath('987'));
@@ -112,21 +134,15 @@ describe('모바일 시트 열기와 접기', () => {
 });
 
 describe('모바일 즐겨찾기와 정류장 전환', () => {
-  it.each([0, 1])('모바일 홈에서 즐겨찾기 %i건을 누르면 해당 목록을 바로 연다', async (count) => {
-    const station = makeStation({ id: '123' });
-    const arrival = makeDashboardArrival(station.id);
-    if (count) useFavoritesStore.getState().add(station, arrival);
+  it('모바일 홈에서 빈 즐겨찾기를 닫고 시트를 다시 펼치면 정류장 안내가 보인다', async () => {
     const user = openDashboard();
-    const trigger = screen.getByRole('button', { name: `즐겨찾기 ${count}개` });
+    const trigger = screen.getByRole('button', { name: '즐겨찾기 0개' });
     await user.click(trigger);
     expect(trigger).toHaveAttribute('aria-pressed', 'true');
-    expect(within(trigger).getByText(String(count))).toBeVisible();
-    if (count) {
-      expect(screen.getByRole('link', { name: `${arrival.routeName}번 노선 상세` })).toBeVisible();
-    } else {
-      expect(screen.getByText('즐겨찾기가 비어있어요')).toBeVisible();
-    }
-    expect(screen.getByText(`저장한 노선 ${count}개`)).toBeVisible();
+    expect(within(trigger).getByText('0')).toBeVisible();
+    expect(screen.getByText('즐겨찾기가 비어있어요')).toBeVisible();
+    expect(screen.getByText('저장한 노선 0개')).toBeVisible();
+
     await user.click(screen.getByRole('button', { name: '즐겨찾기 닫기' }));
     await user.click(screen.getByRole('button', { name: '시트 펼치기' }));
     expect(screen.getByRole('heading', { name: '정류장을 선택해 주세요' })).toBeVisible();
@@ -149,6 +165,7 @@ describe('모바일 즐겨찾기와 정류장 전환', () => {
     await user.click(screen.getByRole('button', { name: '즐겨찾기 0개' }));
     const historyLength = window.history.length;
     await user.click(screen.getByRole('button', { name: '즐겨찾기 닫기' }));
+    expect(window.location.pathname).toBe('/');
     expect(window.history.length).toBe(historyLength);
 
     resize('desktop');
@@ -158,9 +175,16 @@ describe('모바일 즐겨찾기와 정류장 전환', () => {
 
   it('모바일에서 마지막 즐겨찾기를 키보드로 삭제하면 닫기 버튼에 포커스가 이동한다', async () => {
     const station = makeStation({ id: '123' });
-    useFavoritesStore.getState().add(station, makeDashboardArrival(station.id));
+    const arrival = makeDashboardArrival(station.id);
+    useFavoritesStore.getState().add(station, arrival);
     const user = openDashboard();
-    await user.click(screen.getByRole('button', { name: '즐겨찾기 1개' }));
+    const trigger = screen.getByRole('button', { name: '즐겨찾기 1개' });
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-pressed', 'true');
+    expect(within(trigger).getByText('1')).toBeVisible();
+    expect(screen.getByText('저장한 노선 1개')).toBeVisible();
+    expect(screen.getByRole('link', { name: `${arrival.routeName}번 노선 상세` })).toBeVisible();
+
     const remove = await screen.findByRole('button', { name: /즐겨찾기 삭제/, pressed: true });
     remove.focus();
     await user.keyboard('{Enter}');
