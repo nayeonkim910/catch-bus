@@ -114,7 +114,10 @@ describe('데스크톱 즐겨찾기 표시와 상세 전환', () => {
   });
 
   it('도착 정보가 없는 마지막 즐겨찾기를 삭제해도 패널을 유지하고 닫으면 버튼으로 포커스가 돌아온다', async () => {
-    useFavoritesStore.getState().add(makeStation(), makeArrival());
+    const station = makeStation({ id: '123' });
+    // 이 정류장의 도착 응답에는 7727번만 있다.
+    const savedRoute = makeArrival({ stationId: station.id, routeId: '360', routeName: '360' });
+    useFavoritesStore.getState().add(station, savedRoute);
     const user = openDashboard();
     const trigger = screen.getByRole('button', { name: /즐겨찾기 1/ });
     expect(within(trigger).getByText('1')).toBeVisible();
@@ -123,7 +126,7 @@ describe('데스크톱 즐겨찾기 표시와 상세 전환', () => {
     expect(close).toHaveFocus();
     expect(screen.getByText('저장한 노선 1개')).toBeVisible();
     expect(await screen.findByText('도착 정보 없음')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: /즐겨찾기 삭제/ }));
+    await user.click(screen.getByRole('button', { name: '360번 즐겨찾기 삭제' }));
     expect(screen.getByText('즐겨찾기가 비어있어요')).toBeVisible();
     expect(screen.getByText('저장한 노선 0개')).toBeVisible();
     expect(close).toHaveFocus();
