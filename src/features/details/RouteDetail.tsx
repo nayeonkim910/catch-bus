@@ -1,5 +1,5 @@
 import { useLocation, useOutletContext } from 'react-router';
-import { useRouteStations } from '@features/map/useRouteStations';
+import { useRouteStations } from '@features/routes/useRouteStations';
 import type { BusArrival } from '@shared/types/bus';
 import { RouteDetailBody } from './RouteDetailBody';
 import type { RoutePanelData } from './usePanelData';
