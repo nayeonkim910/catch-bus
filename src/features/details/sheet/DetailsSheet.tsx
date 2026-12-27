@@ -4,7 +4,7 @@ import { stationPath } from '@features/selection/paths';
 import { EmptyState } from '@shared/components/ui/EmptyState';
 import { MapBottomSheet } from './MapBottomSheet';
 import { useSelectionStore } from '@features/selection/selectionStore';
-import { PanelContent, type PanelProps } from './PanelContent';
+import { PanelContent, type PanelProps } from '../PanelContent';
 import { SheetViewSwitcher, type SheetView } from './SheetViewSwitcher';
 
 export function DetailsSheet({
