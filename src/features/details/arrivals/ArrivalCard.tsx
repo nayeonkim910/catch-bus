@@ -8,7 +8,7 @@ import { useFavorites } from '@features/favorites/useFavorites';
 import { useRouteStationData } from '@features/routes/useRouteStationData';
 import { routePath } from '@features/selection/paths';
 import { ArrivalHero } from './ArrivalHero';
-import { RouteStationDetails } from './route-detail/RouteStationDetails';
+import { RouteStationDetails } from '../route-detail/RouteStationDetails';
 
 type ArrivalCardProps = {
   station: BusStation;

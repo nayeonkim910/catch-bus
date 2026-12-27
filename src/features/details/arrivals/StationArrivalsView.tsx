@@ -1,7 +1,7 @@
 import { useOutletContext } from 'react-router';
 import { LoadingMask } from '@shared/components/ui/LoadingMask';
 import { Button } from '@shared/components/ui/Button';
-import type { StationPanelData } from './usePanelData';
+import type { StationPanelData } from '../usePanelData';
 import { ArrivalList } from './ArrivalList';
 import { ArrivalListSkeleton } from './ArrivalListSkeleton';
 
