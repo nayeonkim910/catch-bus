@@ -20,7 +20,7 @@ import { useNearbyStations } from './useNearbyStations';
 import { useRouteLine } from './useRouteLine';
 import { useRouteMapViewport } from './useRouteMapViewport';
 import { useRoutePolyline } from './useRoutePolyline';
-import { useRouteStations } from './useRouteStations';
+import { useRouteStations } from '@features/routes/useRouteStations';
 
 type MapPanelProps = {
   showStationHint: boolean;
