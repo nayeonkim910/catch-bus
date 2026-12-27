@@ -7,7 +7,7 @@ import { createBusVehicleMarker } from './busVehicleMarker';
 type UseBusMarkersParams = {
   map: kakao.maps.Map | null;
   buses: VehicleLocation[] | undefined;
-  /** stationId → 경유 정류장(좌표). 차량은 좌표가 없고 정류장 순번만 주므로 여기서 좌표를 얻는다. */
+  /** stationId별 경유 정류장(좌표). 차량 위치의 stationId로 좌표를 찾는다. */
   stationsById: Map<string, RouteStation> | null;
   routeName: string;
 };
