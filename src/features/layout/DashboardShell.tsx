@@ -8,7 +8,7 @@ import { useMediaQuery } from '@shared/hooks/useMediaQuery';
 import { desktopMediaQuery } from '@shared/breakpoints';
 import { useSelectionStore } from '@features/selection/selectionStore';
 import { DetailsPanel } from '@features/details/DetailsPanel';
-import { DetailsSheet } from '@features/details/DetailsSheet';
+import { DetailsSheet } from '@features/details/sheet/DetailsSheet';
 import { MapPanel } from '@features/map/MapPanel';
 import { SearchPanel } from '@features/search/SearchPanel';
 import { FavoritesPanelButton } from '@features/favorites/FavoritesPanelButton';

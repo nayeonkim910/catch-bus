@@ -1,6 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { SheetHandle } from './SheetHandle';
-import { usePanelEscape } from './usePanelEscape';
+import { usePanelEscape } from '../usePanelEscape';
 
 export function MapBottomSheet({
   expanded,
