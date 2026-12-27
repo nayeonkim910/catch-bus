@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { StationArrivalsView } from '@features/details/StationArrivalsView';
-import { RouteDetail } from '@features/details/RouteDetail';
+import { RouteDetail } from '@features/details/route-detail/RouteDetail';
 import { DashboardShell } from '@features/layout/DashboardShell';
 import { ROUTE_PATH, STATION_PATH } from '@features/selection/paths';
 
