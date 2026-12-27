@@ -6,7 +6,7 @@ import { getRouteStations, getStationArrivals } from '@lib/busApi';
 import type { BusArrival } from '@shared/types/bus';
 import { makeArrival, makeStation } from '@test/fixtures';
 import { PanelContent } from './PanelContent';
-import { StationArrivalsView } from './StationArrivalsView';
+import { StationArrivalsView } from './arrivals/StationArrivalsView';
 
 vi.mock(import('@lib/busApi'), async (importOriginal) => ({
   ...(await importOriginal()),

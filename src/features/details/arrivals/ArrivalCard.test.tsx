@@ -7,7 +7,7 @@ import type { BusArrival } from '@shared/types/bus';
 import { makeArrival, makeStation, makeVehicle } from '@test/fixtures';
 
 // 상세 노선 조회를 대체해, 카드의 도착 정보와 상호작용을 독립적으로 검증한다.
-vi.mock('../routes/useRouteStationData', () => ({
+vi.mock('@features/routes/useRouteStationData', () => ({
   useRouteStationData: () => ({ data: undefined, isLoading: false }),
 }));
 

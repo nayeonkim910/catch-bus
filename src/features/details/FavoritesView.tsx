@@ -5,7 +5,7 @@ import type { BusArrival, Favorite } from '@shared/types/bus';
 import { getFavoriteStatusLabel } from '@features/favorites/favoriteCardStatus';
 import { useFavoriteArrivals } from '@features/favorites/useFavoriteArrivals';
 import { useFavorites } from '@features/favorites/useFavorites';
-import { ArrivalCard, ArrivalRouteLink } from './ArrivalCard';
+import { ArrivalCard, ArrivalRouteLink } from './arrivals/ArrivalCard';
 
 function arrivalRank(arrival?: BusArrival) {
   return arrival?.first?.arrivalSeconds ?? Number.POSITIVE_INFINITY;
