@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { cn } from '@shared/utils/cn';
 import type { RouteStation } from '@shared/types/bus';
 import { getRouteTheme } from '@shared/utils/routeTheme';
-import { RouteStationRow } from './route-station-row/RouteStationRow';
+import { RouteStationRow } from './RouteStationRow';
 
 type RouteStationDetailsProps = {
   id: string;
