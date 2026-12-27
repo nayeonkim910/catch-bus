@@ -99,7 +99,7 @@ export function MapPanel({
       : [...stations, selectedStation];
   }, [canShowStations, nearbyStations.data, selectedStation]);
 
-  // 차량은 좌표 없이 정류장 순번만 주므로, stationId로 경유 정류장 좌표를 찾는 조회 맵을 만든다.
+  // 차량 위치의 stationId로 경유 정류장의 좌표를 찾는다.
   const stationsById = useMemo(() => {
     if (!routeStations.data) return null;
     return new Map(routeStations.data.map((routeStation) => [routeStation.id, routeStation]));
@@ -118,7 +118,6 @@ export function MapPanel({
     detailsPanelRef,
   );
   const isLocationCentered = useCurrentLocationMarker(map, location.coordinates);
-  // 정류장 마커는 항상 유지되고, 아래 노선 오버레이(선·차량)만 선택에 따라 얹혔다 사라진다.
   useStationMarkers({
     map,
     stations: visibleStations,
@@ -153,7 +152,10 @@ export function MapPanel({
       />
 
       {mapError && (
-        <div aria-hidden className="absolute inset-x-0 top-0 bottom-(--sheet-peek) z-0 bg-muted lg:bottom-0" />
+        <div
+          aria-hidden
+          className="absolute inset-x-0 top-0 bottom-(--sheet-peek) z-0 bg-muted lg:bottom-0"
+        />
       )}
 
       <div className="pointer-events-none relative min-h-0 flex-1">

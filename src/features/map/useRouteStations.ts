@@ -2,8 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { routeStationsQueryOptions } from '@lib/busQueries';
 
 /**
- * 선택한 노선의 경유 정류장을 조회한다(지도 좌표 조인용).
- * useRouteStationData와 같은 queryKey를 공유하므로 네트워크 요청은 노선당 한 번이다.
+ * 지도와 노선 상세에서 사용하는 경유 정류장 목록. 도착 카드와 노선별 조회 캐시를 공유한다.
  */
 export function useRouteStations(routeId: string | null) {
   return useQuery({
