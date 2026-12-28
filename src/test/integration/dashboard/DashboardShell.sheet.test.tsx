@@ -1,4 +1,10 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  screen,
+  waitFor,
+  waitForElementToBeRemoved,
+  within,
+} from '@testing-library/react';
 import { useFavoritesStore } from '@features/favorites/favoritesStore';
 import * as busApi from '@lib/busApi';
 import { makeStation } from '@test/fixtures';
@@ -171,6 +177,7 @@ describe('모바일 즐겨찾기와 정류장 전환', () => {
     resize('desktop');
     resize('mobile');
     expect(screen.getByRole('button', { name: '시트 펼치기' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '정류장' })).not.toHaveFocus();
   });
 
   it('모바일에서 마지막 즐겨찾기를 키보드로 삭제하면 닫기 버튼에 포커스가 이동한다', async () => {
@@ -229,5 +236,191 @@ describe('모바일 즐겨찾기와 정류장 전환', () => {
     clickMarker(nextStation);
     expect(screen.getByRole('button', { name: '정류장', pressed: true })).toBeVisible();
     expect(screen.getByRole('heading', { name: nextStation.name })).toBeVisible();
+  });
+});
+
+describe('모바일 즐겨찾기에서 연 노선의 복귀', () => {
+  it.each(['이전 화면 버튼', '브라우저 뒤로가기'])(
+    '홈 시트 즐겨찾기에서 연 노선 상세를 %s로 복귀하면 즐겨찾기 시트를 펼친 채 보여준다',
+    async (action) => {
+      const station = makeStation({ id: '123' });
+      useFavoritesStore.getState().add(station, makeDashboardArrival(station.id));
+      const user = openDashboard();
+      await user.click(screen.getByRole('button', { name: '즐겨찾기 1개' }));
+      expect(screen.getByText('저장한 노선 1개')).toBeVisible();
+
+      await user.click(await screen.findByRole('link', { name: '7727번 노선 상세' }));
+      expect(await screen.findByRole('heading', { name: /7727/ })).toBeVisible();
+      expect(window.location.pathname).toBe(routePath('987'));
+
+      if (action === '이전 화면 버튼') {
+        await user.click(screen.getByRole('button', { name: '이전 화면' }));
+      } else {
+        window.history.back();
+      }
+      await waitFor(() => expect(window.location.pathname).toBe('/'));
+
+      expect(await screen.findByText('저장한 노선 1개')).toBeVisible();
+      expect(screen.getByRole('button', { name: '시트 접기' })).toBeVisible();
+      expect(screen.getByRole('button', { name: '즐겨찾기 1개' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    },
+  );
+
+  it('정류장 시트에서 연 즐겨찾기의 노선 상세를 브라우저 뒤로가기로 복귀하면 즐겨찾기 탭을 유지한다', async () => {
+    const station = makeStation({ id: '123' });
+    useFavoritesStore.getState().add(station, makeDashboardArrival(station.id));
+    const user = openDashboard();
+    clickMarker(station);
+    expect(screen.getByRole('heading', { name: station.name })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '즐겨찾기 1개' }));
+    expect(screen.getByText('저장한 노선 1개')).toBeVisible();
+
+    await user.click(await screen.findByRole('link', { name: '7727번 노선 상세' }));
+    expect(await screen.findByRole('heading', { name: /7727/ })).toBeVisible();
+
+    window.history.back();
+    await waitFor(() => expect(window.location.pathname).toBe(stationPath(station.id)));
+
+    expect(await screen.findByText('저장한 노선 1개')).toBeVisible();
+    expect(screen.getByRole('button', { name: '즐겨찾기 1개' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.queryByRole('heading', { name: station.name })).toBeNull();
+  });
+
+  it('노선 상세에서 탭으로 연 즐겨찾기의 노선 상세를 브라우저 뒤로가기로 복귀하면 즐겨찾기를 다시 보여준다', async () => {
+    const station = makeStation({ id: '123' });
+    useFavoritesStore.getState().add(station, makeDashboardArrival(station.id));
+    const user = openDashboard(routePath('987'));
+    expect(await screen.findByRole('heading', { name: /7727/ })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '즐겨찾기 1개' }));
+    expect(window.location.pathname).toBe('/');
+    expect(screen.getByText('저장한 노선 1개')).toBeVisible();
+
+    await user.click(await screen.findByRole('link', { name: '7727번 노선 상세' }));
+    expect(await screen.findByRole('heading', { name: /7727/ })).toBeVisible();
+
+    window.history.back();
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
+    expect(await screen.findByText('저장한 노선 1개')).toBeVisible();
+    expect(screen.getByRole('button', { name: '즐겨찾기 1개' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+});
+
+describe('모바일 시트의 방문 기록별 복원', () => {
+  const station = makeStation({ id: '456', name: '수원역' });
+
+  beforeEach(() => {
+    useFavoritesStore.getState().add(station, makeDashboardArrival(station.id));
+  });
+
+  it('즐겨찾기를 보다 같은 정류장을 검색해 연 노선에서 복귀하면 정류장을 보여준다', async () => {
+    const user = openDashboard();
+    clickMarker(station);
+    await user.click(screen.getByRole('button', { name: '즐겨찾기 1개' }));
+    await user.type(screen.getByRole('searchbox'), '수원역{Enter}');
+    await user.click(await screen.findByRole('button', { name: /수원역/ }));
+    expect(screen.getByRole('heading', { name: station.name })).toBeVisible();
+
+    await user.click(await screen.findByRole('link', { name: '7727번 노선 상세' }));
+    await user.click(await screen.findByRole('button', { name: '이전 화면' }));
+    expect(await screen.findByRole('heading', { name: station.name })).toBeVisible();
+    expect(screen.queryByText('저장한 노선 1개')).toBeNull();
+  });
+
+  it('정류장에서 정류장 탭을 다시 눌러도 홈으로 복귀하면 즐겨찾기를 보여준다', async () => {
+    const user = openDashboard();
+    await user.click(screen.getByRole('button', { name: '즐겨찾기 1개' }));
+    clickMarker(station);
+    expect(screen.getByRole('heading', { name: station.name })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '정류장' }));
+
+    window.history.back();
+    expect(await screen.findByText('저장한 노선 1개')).toBeVisible();
+    expect(window.location.pathname).toBe('/');
+  });
+
+  it('즐겨찾기에서 연 정류장을 닫고 뒤로가면 즐겨찾기를 보여준다', async () => {
+    const user = openDashboard();
+    await user.click(screen.getByRole('button', { name: '즐겨찾기 1개' }));
+    clickMarker(station);
+    await user.click(screen.getByRole('button', { name: '정류장 상세 닫기' }));
+    expect(screen.getByRole('button', { name: '시트 펼치기' })).toBeVisible();
+
+    window.history.back();
+    expect(await screen.findByText('저장한 노선 1개')).toBeVisible();
+  });
+
+  it('접고 떠난 즐겨찾기는 접힌 채 복귀하고 펼치면 목록을 보여준다', async () => {
+    const user = openDashboard();
+    await user.click(screen.getByRole('button', { name: '즐겨찾기 1개' }));
+    await user.click(screen.getByRole('button', { name: '시트 접기' }));
+    clickMarker(station);
+    const heading = screen.getByRole('heading', { name: station.name });
+
+    window.history.back();
+    await waitForElementToBeRemoved(heading);
+    await user.click(screen.getByRole('button', { name: '시트 펼치기' }));
+    expect(screen.getByText('저장한 노선 1개')).toBeVisible();
+  });
+
+  it('접고 떠난 정류장은 접힌 채 복귀한다', async () => {
+    const user = openDashboard(station);
+    await user.click(screen.getByRole('button', { name: '시트 접기' }));
+    clickMarker(makeStation({ id: '789', name: '다음 정류장' }));
+    const heading = screen.getByRole('heading', { name: '다음 정류장' });
+
+    window.history.back();
+    await waitForElementToBeRemoved(heading);
+    expect(window.location.pathname).toBe(stationPath(station.id));
+    expect(screen.getByRole('button', { name: '시트 펼치기' })).toBeVisible();
+  });
+
+  it('노선에서 연 즐겨찾기를 정류장 탭으로 바꾸고 떠나면 정류장 탭과 초점으로 복귀한다', async () => {
+    const user = openDashboard(routePath('987'));
+    await user.click(screen.getByRole('button', { name: '즐겨찾기 1개' }));
+    expect(screen.getByText('저장한 노선 1개')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '정류장' }));
+    clickMarker(station);
+    expect(screen.getByRole('heading', { name: station.name })).toBeVisible();
+
+    window.history.back();
+    expect(await screen.findByRole('heading', { name: '정류장을 선택해 주세요' })).toBeVisible();
+    expect(screen.getByRole('button', { name: '정류장', pressed: true })).toHaveFocus();
+  });
+
+  it('노선에서 연 즐겨찾기는 데스크톱 폭을 거치면 다시 펼쳐지지 않는다', async () => {
+    const user = openDashboard(routePath('987'));
+    await user.click(screen.getByRole('button', { name: '즐겨찾기 1개' }));
+    expect(screen.getByText('저장한 노선 1개')).toBeVisible();
+
+    resize('desktop');
+    resize('mobile');
+    expect(screen.getByRole('button', { name: '시트 펼치기' })).toBeVisible();
+  });
+
+  it('접어 둔 정류장 시트는 데스크톱 폭을 거쳐도 접힌 채 유지한다', async () => {
+    const user = openDashboard(station);
+    await user.click(screen.getByRole('button', { name: '시트 접기' }));
+
+    resize('desktop');
+    resize('mobile');
+    expect(screen.getByRole('button', { name: '시트 펼치기' })).toBeVisible();
+  });
+
+  it('접힌 노선 상세는 같은 노선을 다시 검색하면 펼쳐진다', async () => {
+    const user = openDashboard(routePath('987'));
+    await user.click(screen.getByRole('button', { name: '시트 접기' }));
+    await user.type(screen.getByRole('searchbox'), '7727{Enter}');
+    await user.click(await screen.findByRole('button', { name: /7727/ }));
+    expect(await screen.findByRole('heading', { name: /7727/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: '시트 접기' })).toBeVisible();
   });
 });

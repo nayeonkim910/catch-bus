@@ -1,32 +1,25 @@
-import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { stationPath } from '@features/selection/paths';
 import { EmptyState } from '@shared/components/ui/EmptyState';
 import { MapBottomSheet } from './MapBottomSheet';
-import { useSelectionStore } from '@features/selection/selectionStore';
+import type { SheetState } from './useSheetState';
 import { PanelContent, type PanelProps } from '../PanelContent';
 import { SheetViewSwitcher, type SheetView } from './SheetViewSwitcher';
 
 export function DetailsSheet({
   contentType,
+  sheet,
+  onSheetChange,
   onClose,
   ...panelProps
 }: PanelProps & {
   contentType: 'home' | 'station' | 'route';
+  sheet: SheetState;
+  onSheetChange: (next: Partial<SheetState>) => void;
 }) {
   const { state } = useLocation();
   const navigate = useNavigate();
   const isRoute = contentType === 'route';
-  const initialView = state?.sheetTab === 'favorites' ? 'favorites' : 'station';
-  const selectionSeq = useSelectionStore((state) => state.selectionSeq);
-  const [open, setOpen] = useState(contentType !== 'home' || Boolean(state?.sheetTab));
-  const [activeView, setActiveView] = useState<SheetView>(initialView);
-  const [previousSelectionSeq, setPreviousSelectionSeq] = useState(selectionSeq);
-  if (selectionSeq !== previousSelectionSeq) {
-    setPreviousSelectionSeq(selectionSeq);
-    setActiveView('station');
-    setOpen(true);
-  }
 
   function openView(view: SheetView) {
     if (isRoute) {
@@ -36,29 +29,27 @@ export function DetailsSheet({
       });
       return;
     }
-    setActiveView(view);
-    setOpen(true);
+    onSheetChange({ view, open: true });
   }
 
   function closeSheet() {
-    setOpen(false);
-    setActiveView('station');
+    onSheetChange({ view: 'station', open: false });
     onClose();
   }
 
-  const showFavorites = !isRoute && activeView === 'favorites';
+  const showFavorites = !isRoute && sheet.view === 'favorites';
 
   return (
     <MapBottomSheet
-      expanded={open}
-      onExpandedChange={setOpen}
+      expanded={sheet.open}
+      onExpandedChange={(open) => onSheetChange({ open })}
       title={showFavorites ? '즐겨찾기' : isRoute ? '노선 상세' : '정류장 상세'}
       footer={
         <SheetViewSwitcher
-          selected={open && !isRoute ? activeView : null}
+          selected={sheet.open && !isRoute ? sheet.view : null}
           favoriteCount={panelProps.favoriteCount}
           onSelect={openView}
-          focusOnMount={state?.sheetTab}
+          focusOnMount={state?.sheetTab && sheet.view}
         />
       }
     >
