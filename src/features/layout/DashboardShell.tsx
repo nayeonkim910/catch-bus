@@ -9,6 +9,7 @@ import { desktopMediaQuery } from '@shared/breakpoints';
 import { useSelectionStore } from '@features/selection/selectionStore';
 import { DetailsPanel } from '@features/details/DetailsPanel';
 import { DetailsSheet } from '@features/details/sheet/DetailsSheet';
+import { useSheetState } from '@features/details/sheet/useSheetState';
 import { MapPanel } from '@features/map/MapPanel';
 import { SearchPanel } from '@features/search/SearchPanel';
 import { FavoritesPanelButton } from '@features/favorites/FavoritesPanelButton';
@@ -28,6 +29,7 @@ export function DashboardShell() {
   const favoritesButtonRef = useRef<HTMLButtonElement>(null);
   const { state: navigationState } = useLocation();
   const { stationId, routeId } = useParams();
+  const { sheet, updateSheet } = useSheetState(isDesktop, !stationId && !routeId);
   const navigate = useNavigate();
   const handleSubmittedQueryChange = useCallback(
     (query: string) => {
@@ -62,7 +64,7 @@ export function DashboardShell() {
     setSubmittedQuery('');
     if (isFavoritesView) favoritesButtonRef.current?.focus();
     useSelectionStore.getState().clearStation();
-    // 홈에서도 노선에서 전달한 탭 정보가 남아 있으면 시트가 다시 열릴 수 있다.
+    // 노선에서 전달한 탭 정보가 기록에 남으면 시트를 다시 그릴 때 닫은 탭이 초점을 받는다.
     if (selectionKey || navigationState?.sheetTab) void navigate('/', { replace: true });
     else hideFavorites();
   }
@@ -72,7 +74,10 @@ export function DashboardShell() {
       <AppHeader>
         <SearchPanel
           submittedQuery={submittedQuery}
-          onSelectCurrentDetail={hideFavorites}
+          onSelectCurrentDetail={() => {
+            hideFavorites();
+            updateSheet({ view: 'station', open: true });
+          }}
           onSubmittedQueryChange={handleSubmittedQueryChange}
         />
         {isDesktop && (
@@ -106,6 +111,8 @@ export function DashboardShell() {
             key={selectionKey}
             {...panelProps}
             contentType={routeId ? 'route' : stationId ? 'station' : 'home'}
+            sheet={sheet}
+            onSheetChange={updateSheet}
           />
         )}
       </div>
