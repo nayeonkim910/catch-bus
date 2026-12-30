@@ -13,7 +13,6 @@ export function StationRowContent({ station, isTarget }: StationRowContentProps)
         title={station.name}
       >
         {station.name}
-        {isTarget && <span className="ml-1">· 선택 정류장</span>}
       </strong>
       <span className="mt-0.5 block text-xs text-muted-foreground">
         {station.mobileNo ? `정류소 ${station.mobileNo}` : `${station.sequence}번째 정류장`}

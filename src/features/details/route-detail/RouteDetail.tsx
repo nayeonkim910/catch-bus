@@ -1,6 +1,7 @@
-import { useLocation, useOutletContext } from 'react-router';
+import { useLocation, useNavigate, useOutletContext } from 'react-router';
 import { useRouteStations } from '@features/routes/useRouteStations';
-import type { BusArrival } from '@shared/types/bus';
+import { routePath } from '@features/selection/paths';
+import type { BusArrival, RouteStation } from '@shared/types/bus';
 import { RouteDetailBody } from './RouteDetailBody';
 import type { RoutePanelData } from '../usePanelData';
 
@@ -9,6 +10,18 @@ export function RouteDetail() {
   const { state } = useLocation();
   const boarding: Pick<BusArrival, 'stationId' | 'stationOrder'> | undefined = state?.boardingStop;
   const stations = useRouteStations(routeId);
+  const navigate = useNavigate();
+
+  // 선택은 방문 기록을 늘리지 않고 현재 기록의 값만 바꾼다. 뒤로가기로 돌아오면 선택이 그대로 남는다.
+  function selectStation(station: RouteStation) {
+    navigate(routePath(routeId), {
+      replace: true,
+      state: {
+        ...state,
+        boardingStop: { stationId: station.id, stationOrder: station.sequence },
+      },
+    });
+  }
 
   return (
     <section
@@ -20,6 +33,7 @@ export function RouteDetail() {
         routeInfo={routeInfo}
         stations={stations}
         boardingStop={boarding && { id: boarding.stationId, sequence: boarding.stationOrder }}
+        onStationSelect={selectStation}
       />
     </section>
   );

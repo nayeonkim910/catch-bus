@@ -12,7 +12,7 @@ export function StationRowMarker({ isTarget, isCurrent, accentColor }: StationRo
   return (
     <>
       <span
-        className={`${isHighlighted ? 'size-5 border-[3px]' : 'size-3 border-2'} absolute left-5 z-10 -translate-x-1/2 rounded-full bg-card`}
+        className={`${isHighlighted ? 'size-5 border-[3px]' : 'size-3 border-2'} pointer-events-none absolute left-5 z-10 -translate-x-1/2 rounded-full bg-card`}
         style={{ borderColor: isHighlighted ? accentColor : '#94A3B8' }}
         aria-hidden="true"
       />

@@ -12,6 +12,8 @@ type RouteStationDetailsProps = {
   currentStationSequence?: number | null;
   routeTypeCode: number;
   isLoading: boolean;
+  /** 넘기면 경유 행을 눌러 정류장을 선택할 수 있다. */
+  onStationSelect?: (station: RouteStation) => void;
 };
 
 export function RouteStationDetails({
@@ -22,6 +24,7 @@ export function RouteStationDetails({
   currentStationSequence = null,
   routeTypeCode,
   isLoading,
+  onStationSelect,
 }: RouteStationDetailsProps) {
   const theme = getRouteTheme(routeTypeCode);
   const listRef = useRef<HTMLOListElement>(null);
@@ -32,7 +35,13 @@ export function RouteStationDetails({
     const target = targetRef.current;
     if (!list || !target) return;
 
-    list.scrollTop = target.offsetTop - list.clientHeight / 2 + target.clientHeight / 2;
+    // 이미 보이는 행은 옮기지 않는다. 누른 행이 손 아래에서 움직이지 않게 한다.
+    const top = target.offsetTop;
+    if (top >= list.scrollTop && top + target.clientHeight <= list.scrollTop + list.clientHeight) {
+      return;
+    }
+
+    list.scrollTop = top - list.clientHeight / 2 + target.clientHeight / 2;
   }, [stations, boardingStop?.id, boardingStop?.sequence]);
 
   return (
@@ -65,6 +74,7 @@ export function RouteStationDetails({
                 currentStationSequence={currentStationSequence}
                 accentColor={theme.accentColor}
                 targetRef={targetRef}
+                onSelect={onStationSelect && (() => onStationSelect(station))}
               />
             ))}
           </ol>
