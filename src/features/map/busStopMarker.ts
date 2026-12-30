@@ -2,7 +2,7 @@ import busStopIcon from './busStopIcon.svg?raw';
 
 // 세 모서리만 둥글게 해 45도 돌린 물방울. 뾰족한 끝이 좌표에 오도록 높이의 (0.5 + √½)배만큼 올린다.
 const pinShape =
-  'grid -translate-x-1/2 -translate-y-[120.71%] rotate-45 cursor-pointer place-items-center rounded-[50%_50%_0_50%] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue-600)]';
+  'absolute grid -translate-x-1/2 -translate-y-[120.71%] rotate-45 cursor-pointer place-items-center rounded-[50%_50%_0_50%] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue-600)]';
 
 export function createBusStopMarker(stationName: string, isSelected: boolean) {
   const marker = document.createElement('button');
