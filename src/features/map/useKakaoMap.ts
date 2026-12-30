@@ -8,7 +8,7 @@ const INITIAL_MAP_CENTER: Coordinates = {
   latitude: 37.2636,
   longitude: 127.0286,
 };
-// 중심점 주변 조회 결과가 넓은 지도 전체를 대표하지 못하는 축척에서는 마커 조회를 중단한다.
+// 이보다 넓은 축척에서는 정류장 핀을 표시하지 않고 주변 정류장도 조회하지 않는다.
 const MAX_STATION_MARKER_LEVEL = 5;
 const MAP_IDLE_DELAY_MS = 500;
 
@@ -58,14 +58,22 @@ export function useKakaoMap({ station, selectionSeq }: UseKakaoMapParams) {
     };
   }, []);
 
+  const latitude = station?.latitude;
+  const longitude = station?.longitude;
   useEffect(() => {
-    if (!map || !station) return;
-    const position = new kakao.maps.LatLng(station.latitude, station.longitude);
+    if (!map || latitude === undefined || longitude === undefined) return;
+    const position = new kakao.maps.LatLng(latitude, longitude);
+    if (map.getLevel() > MAX_STATION_MARKER_LEVEL) {
+      // 핀이 보이지 않는 축척이면 기본 축척으로 바꾸고 정류장을 중앙에 둔다.
+      map.setLevel(INITIAL_MAP_LEVEL);
+      map.setCenter(position);
+      return;
+    }
     // 이미 화면 안이면(지도 마커를 클릭한 흔한 경우) 지도를 움직이지 않는다. 움직이면 idle →
     // 근처정류장 재조회 → 마커가 다시 그려지는 깜빡임이 생긴다. 검색 등 화면 밖 정류장만 데려온다.
     if (map.getBounds().contain(position)) return;
     map.setCenter(position);
-  }, [map, station, selectionSeq]);
+  }, [map, latitude, longitude, selectionSeq]);
 
   useEffect(() => {
     if (!map) return;

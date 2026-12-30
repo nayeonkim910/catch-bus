@@ -47,6 +47,10 @@ export function resize(size: Viewport) {
   });
 }
 
+export function markerStationIds() {
+  return vi.mocked(useStationMarkers).mock.lastCall?.[0].stations?.map((station) => station.id);
+}
+
 export function clickMarker(station: BusStation) {
   const markers = vi.mocked(useStationMarkers).mock.lastCall;
   if (!markers) throw new Error('지도 마커가 준비되지 않았습니다');
