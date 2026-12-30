@@ -1,10 +1,13 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { routePath, stationPath } from '@features/selection/paths';
-import { openDashboard, setupDashboard } from './dashboardTestUtils';
+import { makeStation } from '@test/fixtures';
+import { clickMarker, markerStationIds, openDashboard, setupDashboard } from './dashboardTestUtils';
 
 const stops = vi.hoisted(() => ({
   first: { id: '201', name: '종합운동장' },
   second: { id: '202', name: '시청앞' },
+  // 노선이 두 번 지나는 정류장
+  twice: { id: '203', name: '경복대' },
 }));
 
 vi.mock(import('@lib/busApi'), async (original) => {
@@ -20,7 +23,7 @@ vi.mock(import('@lib/busApi'), async (original) => {
     })),
     getRouteStations: async () => ({
       data: {
-        stations: [stops.first, stops.second].map((stop, index) => ({
+        stations: [stops.first, stops.second, stops.twice, stops.twice].map((stop, index) => ({
           ...makeStation(stop),
           sequence: index + 1,
           turnSequence: null,
@@ -86,6 +89,29 @@ describe('노선 화면에서 경유 정류장 선택', () => {
     await user.click(await screen.findByRole('button', { name: /종합운동장/ }));
     await user.click(screen.getByRole('button', { name: '이전 화면' }));
     expect(await screen.findByRole('heading', { name: '시청앞' })).toBeVisible();
+  });
+
+  it('노선 화면의 지도에는 경유 정류장을 넘기고 같은 정류장은 하나로 합친다', async () => {
+    openDashboard(routePath('987'));
+    await waitFor(() =>
+      expect(markerStationIds()).toEqual([stops.first.id, stops.second.id, stops.twice.id]),
+    );
+  });
+
+  it('경유 핀을 누르면 노선 화면에 머물고, 두 번 지나는 정류장은 순번이 늦은 행이 선택된다', async () => {
+    openDashboard(routePath('987'));
+    const rows = await screen.findAllByRole('button', { name: /경복대/ });
+    clickMarker(makeStation(stops.twice));
+    expect(rows[0]).toHaveAttribute('aria-pressed', 'false');
+    expect(rows[1]).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('이미 선택된 정류장의 핀을 눌러도 선택한 행이 바뀌지 않는다', async () => {
+    const user = openDashboard(routePath('987'));
+    const rows = await screen.findAllByRole('button', { name: /경복대/ });
+    await user.click(rows[0]);
+    clickMarker(makeStation(stops.twice));
+    expect(rows[0]).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('도착 카드에서 펼친 경유 목록의 행은 누를 수 없다', async () => {

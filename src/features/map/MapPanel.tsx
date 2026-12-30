@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, type RefObject } from 'react';
 import { Hand, Star } from 'lucide-react';
-import { useLocation, useParams } from 'react-router';
+import { useLocation } from 'react-router';
 import { getRouteTheme } from '@shared/utils/routeTheme';
 import { useSelectionStore } from '@features/selection/selectionStore';
 import { isBusId } from '@features/selection/paths';
+import { useSelectRouteStop } from '@features/selection/useSelectRouteStop';
 import { useSelectStation } from '@features/selection/useSelectStation';
 import { routeInfoQueryOptions, stationInfoQueryOptions } from '@lib/busQueries';
 import type { BusArrival, BusStation } from '@shared/types/bus';
@@ -52,13 +53,7 @@ export function MapPanel({
     enabled: validDetailRoute,
   });
   const selectStation = useSelectStation();
-  const { stationId } = useParams();
-  const selectMarker = useCallback(
-    (markerStation: BusStation) => {
-      if (markerStation.id !== stationId) selectStation(markerStation);
-    },
-    [selectStation, stationId],
-  );
+  const selectRouteStop = useSelectRouteStop();
   const routeId = detailRoute?.id ?? null;
   const routeLine = useRouteLine(routeId);
   const routeStations = useRouteStations(routeId);
@@ -87,23 +82,46 @@ export function MapPanel({
     kakao.maps.event.addListener(map, 'dragstart', onDismissFavoriteHint);
     return () => kakao.maps.event.removeListener(map, 'dragstart', onDismissFavoriteHint);
   }, [map, showEmptyFavoritesHint, onDismissFavoriteHint]);
-  const nearbyStations = useNearbyStations(canShowStations ? searchCenter : null);
-  const visibleStations = useMemo(() => {
-    const stations = canShowStations ? (nearbyStations.data ?? []) : [];
+  // 노선 화면은 경유 정류장만 표시하므로 주변 정류장을 조회하지 않는다.
+  const nearbyStations = useNearbyStations(
+    canShowStations && !validDetailRoute ? searchCenter : null,
+  );
 
-    // 주변 조회가 로딩·실패 상태여도 사용자가 선택한 정류장은 지도에 유지한다.
-    if (!selectedStation) return stations;
-
-    return stations.some((nearbyStation) => nearbyStation.id === selectedStation.id)
-      ? stations
-      : [...stations, selectedStation];
-  }, [canShowStations, nearbyStations.data, selectedStation]);
-
-  // 차량 위치의 stationId로 경유 정류장의 좌표를 찾는다.
+  // 차량 위치의 stationId로 경유 정류장의 좌표를 찾는다. 같은 정류장을 두 번 지나면 순번이 늦은 쪽이 남는다.
   const stationsById = useMemo(() => {
     if (!routeStations.data) return null;
     return new Map(routeStations.data.map((routeStation) => [routeStation.id, routeStation]));
   }, [routeStations.data]);
+
+  const selectedStationId = selectedStation?.id ?? null;
+  const selectMarker = useCallback(
+    (markerStation: BusStation) => {
+      if (markerStation.id === selectedStationId) return;
+      if (!validDetailRoute) {
+        selectStation(markerStation);
+        return;
+      }
+      // 노선 화면의 핀은 정류장 화면으로 보내지 않는다.
+      const routeStop = stationsById?.get(markerStation.id);
+      if (routeStop) selectRouteStop(routeStop);
+    },
+    [selectedStationId, validDetailRoute, stationsById, selectRouteStop, selectStation],
+  );
+
+  const visibleStations = useMemo(() => {
+    // 같은 정류장을 두 번 지나는 노선도 핀은 하나만 그린다.
+    const sourceStations = validDetailRoute
+      ? stationsById && [...stationsById.values()]
+      : nearbyStations.data;
+    const stations = canShowStations ? (sourceStations ?? []) : [];
+
+    // 조회가 로딩·실패 상태여도 사용자가 선택한 정류장은 지도에 유지한다.
+    if (!selectedStation) return stations;
+
+    return stations.some((visibleStation) => visibleStation.id === selectedStation.id)
+      ? stations
+      : [...stations, selectedStation];
+  }, [canShowStations, validDetailRoute, stationsById, nearbyStations.data, selectedStation]);
 
   const routeAccentColor = getRouteTheme(detailRoute?.typeCode).accentColor;
 
@@ -121,7 +139,7 @@ export function MapPanel({
   useStationMarkers({
     map,
     stations: visibleStations,
-    selectedStationId: selectedStation?.id ?? null,
+    selectedStationId,
     onStationSelect: selectMarker,
   });
   useRoutePolyline(map, routeLine.data, routeAccentColor);
