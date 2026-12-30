@@ -58,7 +58,7 @@ describe('useFavoriteArrivals 자동 갱신', () => {
   it('화면이 활성 상태일 때 같은 정류장의 두 즐겨찾기를 30초 뒤 한 요청으로 갱신한다', async () => {
     vi.useFakeTimers();
     const queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+      defaultOptions: { queries: { retry: false } },
     });
     const station = makeStation();
     const favorites = ['R360', 'R402'].map((routeId) =>
