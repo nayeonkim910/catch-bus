@@ -10,7 +10,7 @@ export function useSelectStation() {
   return useCallback(
     (station: BusStation) => {
       useSelectionStore.getState().selectStation(station);
-      if (station.id !== stationId) void navigate(stationPath(station.id));
+      if (station.id !== stationId) navigate(stationPath(station.id));
     },
     [navigate, stationId],
   );

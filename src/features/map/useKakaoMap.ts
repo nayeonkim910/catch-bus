@@ -52,7 +52,7 @@ export function useKakaoMap({ station, selectionSeq }: UseKakaoMapParams) {
       }
     }
 
-    void initializeMap();
+    initializeMap();
     return () => {
       isCancelled = true;
     };

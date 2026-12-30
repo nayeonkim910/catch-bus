@@ -24,7 +24,7 @@ export function DetailsSheet({
   function openView(view: SheetView) {
     if (isRoute) {
       const stationId = state?.boardingStop?.stationId;
-      void navigate(view === 'station' && stationId ? stationPath(stationId) : '/', {
+      navigate(view === 'station' && stationId ? stationPath(stationId) : '/', {
         state: { sheetTab: view },
       });
       return;
