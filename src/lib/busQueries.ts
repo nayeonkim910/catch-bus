@@ -41,6 +41,7 @@ export function stationInfoQueryOptions(stationId: string) {
     queryKey: ['station-info', stationId],
     queryFn: async ({ signal }) => (await getStationInfo(stationId, signal)).data.station,
     staleTime: ROUTE_STATIC_STALE_TIME_MS,
+    gcTime: ROUTE_STATIC_STALE_TIME_MS,
     retry: (failureCount, error) => failureCount < 1 && !isNotFound(error),
   });
 }
@@ -49,6 +50,7 @@ export function routeInfoQueryOptions(routeId: string) {
     queryKey: ['route-info', routeId],
     queryFn: ({ signal }) => getRouteInfo(routeId, signal),
     staleTime: ROUTE_STATIC_STALE_TIME_MS,
+    gcTime: ROUTE_STATIC_STALE_TIME_MS,
     select: (response) => response.data.route,
   });
 }
