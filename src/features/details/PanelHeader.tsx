@@ -57,8 +57,8 @@ function RouteBackButton() {
   const navigate = useNavigate();
 
   function goBack() {
-    if (state?.fromApp === true) void navigate(-1);
-    else void navigate('/', { replace: true });
+    if (state?.fromApp === true) navigate(-1);
+    else navigate('/', { replace: true });
   }
 
   return (

@@ -28,8 +28,8 @@ export function useBusSearch(submittedQuery: string, setSubmittedQuery: (value: 
       return;
     }
 
-    if (routeQuery.isLoadingError) void routeQuery.refetch();
-    if (stationQuery.isLoadingError) void stationQuery.refetch();
+    if (routeQuery.isLoadingError) routeQuery.refetch();
+    if (stationQuery.isLoadingError) stationQuery.refetch();
   }
 
   const routes = routeQuery.data ?? [];

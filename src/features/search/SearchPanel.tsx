@@ -59,7 +59,7 @@ export function SearchPanel({
       onSelectCurrentDetail();
       return;
     }
-    void navigate(routePath(route.id), { state: { fromApp: true } });
+    navigate(routePath(route.id), { state: { fromApp: true } });
   }
 
   function handleSelectStation(station: BusStation) {

@@ -55,7 +55,7 @@ export function DashboardShell() {
   const panelProps = {
     routeId,
     station: stationQuery.data,
-    onRetryStation: stationQuery.isLoadingError ? () => void stationQuery.refetch() : undefined,
+    onRetryStation: stationQuery.isLoadingError ? () => stationQuery.refetch() : undefined,
     favoriteCount: count,
     onClose: closePanel,
   };
@@ -65,7 +65,7 @@ export function DashboardShell() {
     if (isFavoritesView) favoritesButtonRef.current?.focus();
     useSelectionStore.getState().clearStation();
     // 노선에서 전달한 탭 정보가 기록에 남으면 시트를 다시 그릴 때 닫은 탭이 초점을 받는다.
-    if (selectionKey || navigationState?.sheetTab) void navigate('/', { replace: true });
+    if (selectionKey || navigationState?.sheetTab) navigate('/', { replace: true });
     else hideFavorites();
   }
 

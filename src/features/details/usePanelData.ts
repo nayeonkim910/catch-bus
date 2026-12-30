@@ -56,6 +56,6 @@ export function usePanelData({
     station,
     onRetryStation,
     arrivals,
-    refreshArrivals: () => void arrivals.refetch(),
+    refreshArrivals: () => arrivals.refetch(),
   };
 }
