@@ -8,16 +8,22 @@ type RouteDetailBodyProps = {
   routeInfo: UseQueryResult<RouteInfo | null>;
   stations: UseQueryResult<RouteStation[]>;
   boardingStop?: Pick<RouteStation, 'id' | 'sequence'>;
+  onStationSelect: (station: RouteStation) => void;
 };
 
-export function RouteDetailBody({ routeInfo, stations, boardingStop }: RouteDetailBodyProps) {
+export function RouteDetailBody({
+  routeInfo,
+  stations,
+  boardingStop,
+  onStationSelect,
+}: RouteDetailBodyProps) {
   if (routeInfo.isPending || (routeInfo.data && stations.isPending)) {
     return <LoadingMask variant="section" />;
   }
 
   if (routeInfo.isLoadingError) {
     return (
-      <RouteLoadError onRetry={() => void routeInfo.refetch()}>
+      <RouteLoadError onRetry={() => routeInfo.refetch()}>
         노선 정보를 불러오지 못했어요.
       </RouteLoadError>
     );
@@ -27,7 +33,7 @@ export function RouteDetailBody({ routeInfo, stations, boardingStop }: RouteDeta
 
   if (stations.isLoadingError) {
     return (
-      <RouteLoadError onRetry={() => void stations.refetch()}>
+      <RouteLoadError onRetry={() => stations.refetch()}>
         경유 정류장을 불러오지 못했어요.
       </RouteLoadError>
     );
@@ -49,6 +55,7 @@ export function RouteDetailBody({ routeInfo, stations, boardingStop }: RouteDeta
       boardingStop={boardingStop}
       isLoading={false}
       routeTypeCode={routeInfo.data.typeCode}
+      onStationSelect={onStationSelect}
     />
   );
 }
