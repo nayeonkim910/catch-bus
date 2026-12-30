@@ -3,10 +3,6 @@ import type { BusStation } from '@shared/types/bus';
 import { createBusStopMarker } from './busStopMarker';
 import type { Coordinates } from './useCurrentLocation';
 
-// 정류장 핀은 정사각형을 45도 돌린 물방울이다. 뾰족한 끝은 중심에서 대각선의 절반만큼 아래에 있다.
-// 그 끝이 정류장 좌표에 오도록 핀 높이에 대한 비율로 기준점을 잡는다.
-const PIN_TIP_ANCHOR = 0.5 + Math.SQRT1_2;
-
 // 줌 전환 후 지도 중심과 마커의 픽셀 좌표에 남는 반올림 오차를 허용한다.
 const CENTER_TOLERANCE_PX = 2;
 
@@ -86,8 +82,9 @@ export function useStationMarkers({
       const overlay = new kakao.maps.CustomOverlay({
         position: new kakao.maps.LatLng(station.latitude, station.longitude),
         content: element,
-        xAnchor: 0.5,
-        yAnchor: PIN_TIP_ANCHOR,
+        // 보정을 맡기지 않고 핀의 CSS가 위치를 잡는다.
+        xAnchor: 0,
+        yAnchor: 0,
         zIndex: isSelected ? 4 : 2,
         clickable: true,
       });
