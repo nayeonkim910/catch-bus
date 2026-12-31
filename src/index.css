@@ -276,7 +276,8 @@
   --card-foreground: var(--gray-50);
   --popover: var(--gray-700);
   --popover-foreground: var(--gray-50);
-  --muted: var(--gray-900); /* card보다 어둡게(라이트 모드의 card>background>muted 순서와 동일 방향) */
+  /* card보다 어둡게(라이트 모드의 card>background>muted 순서와 동일 방향) */
+  --muted: var(--gray-900);
   --muted-hover: var(--gray-600);
   --muted-foreground: var(--gray-300);
   --subtle-foreground: var(--gray-400);
