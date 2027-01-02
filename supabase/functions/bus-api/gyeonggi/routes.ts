@@ -1,3 +1,4 @@
+import { BusApiError } from "../errors.ts";
 import { requestGyeonggiApi } from "./client.ts";
 import { gyeonggiEndpoints } from "./endpoints.ts";
 import {
@@ -29,10 +30,12 @@ export async function getRouteInfo(routeId: string) {
     gyeonggiEndpoints.route.detail,
     { routeId },
   );
+  if (String(result.response.msgHeader.resultCode) === "4") {
+    throw new BusApiError(404, "NOT_FOUND", "The bus route was not found.");
+  }
+
   return {
-    route: String(result.response.msgHeader.resultCode) === "4"
-      ? null
-      : normalizeRouteInfo(result.response.msgBody?.busRouteInfoItem),
+    route: normalizeRouteInfo(result.response.msgBody?.busRouteInfoItem),
     updatedAt: result.response.msgHeader.queryTime,
   };
 }
